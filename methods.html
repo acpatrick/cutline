@@ -1,0 +1,102 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta name=color-scheme content=dark><title>How Cutline works, and how often it&#x27;s right | Cutline</title><meta name=description content="How Cutline finds forest clearing in free satellite pictures, how it was checked, and where it falls short.">
+<link rel=canonical href="https://acpatrick.github.io/cutline/methods.html">
+<link rel=alternate type="application/rss+xml" title="Cutline map updates" href="feed.xml">
+<meta property="og:title" content="How Cutline works, and how often it&#x27;s right"><meta property="og:description" content="How Cutline finds forest clearing in free satellite pictures, how it was checked, and where it falls short.">
+<meta property="og:image" content="https://acpatrick.github.io/cutline/og/cutline.png"><meta name="twitter:card" content="summary_large_image">
+<style>@font-face{font-family:'Source Serif 4';font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/sourceserif4-600-latin.woff2) format('woff2')}
+:root{--ink:#f2f0ea;--mute:#a19e95;--faint:#6d6a63;--line:#2c2b28;--bg:#0c0c0b;--pane:#141413;--yel:#ffd600}
+*{box-sizing:border-box} body{margin:0 auto;max-width:860px;padding:18px 22px 56px;background:var(--bg);color:var(--ink);
+ font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.brand{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.brand a{color:var(--ink);text-decoration:none;font-weight:600} .brand nav{margin-left:auto} .brand nav a{color:var(--mute);font-weight:400}
+h1{font-family:'Source Serif 4',Georgia,serif;font-size:30px;line-height:1.15;margin:0 0 10px}
+h2{font-family:'Source Serif 4',Georgia,serif;font-size:23px;margin:36px 0 6px}
+p{color:#d9d6ce} a{color:var(--yel);text-underline-offset:3px} .sub{color:var(--mute);font-size:17px} .fine{color:var(--faint);font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:14.5px} td,th{padding:7px 12px 7px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--faint);font-weight:500} .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td a{color:var(--ink);text-decoration:none} td a:hover{color:var(--yel)} td .w{color:var(--mute)}
+</style></head><body>
+<div class=brand><svg width=14 height=14 viewBox="0 0 14 14"><path d="M7 1 12 11H2Z" fill=none stroke="#ffd600" stroke-width=1.6 stroke-linejoin=round /></svg><a href="./">Cutline</a><nav><a href="./">Map</a></nav></div>
+<h1>How Cutline works, and how often it&#x27;s right</h1>
+
+<p class=sub>How the map finds forest clearing in free satellite pictures, how we checked it, and where it falls short.</p>
+<style>li{color:#d9d6ce;margin:6px 0} td,th{font-size:15px} .k{color:var(--ink);font-weight:600}</style>
+
+<p class=fine>As of the latest update (pictures through 2026-11-25), the map shows 90,727 acres of confirmed clearing in 4,284 places, plus 2,169 possible and 2,244 thinned spots.</p>
+<h2>What it does</h2>
+<p>The European Space Agency's Sentinel-2 satellites photograph all of Virginia about every 5 days, in enough detail to see
+each 10 meter (33 foot) square. For every square we track how green it is over time. A square is marked cleared when it was
+forest, then turned bare for at least three clear pictures in a row, and didn't grow back to forest. Patches under about
+1.2 acres are left out.</p>
+<p>Once part of a clearing passes that test, the map spreads it into touching woods that were green all of the previous summer
+and turned bare around the same time, so it outlines the whole cut, not just its barest middle.</p>
+
+<h2>How sure each label is</h2>
+<p>Nothing borderline is thrown away. Every find is kept and labeled:</p>
+<ul>
+<li><span class=k>Cleared (confirmed):</span> passes the strict test. About 98% of these acres are real clearings. All the headline
+totals use this group only.</li>
+<li><span class=k>Possible:</span> passes a looser test. Catches harvests that green up fast, but also some farm fields. About 86% real.</li>
+<li><span class=k>Thinned (partial):</span> the woods stayed partly green but lost far more than the trees around them. Mostly thinning
+and partial harvests. About 83% real. Never added to the totals.</li>
+<li><span class=k>Waiting for summer (pending):</span> first seen bare in late fall or winter. Leafless woods can look like a clearing
+then, so these wait for a summer picture before they count.</li>
+</ul>
+<p>Two checks keep farm fields out: a tree map (ESA WorldCover) has to show trees there, or else the spot has to have stayed
+green through the winter, as pine woods do and crop fields don't. And a spot that turned brown in most
+of the past three summers gets a "likely field" tag, because fields get mowed or harvested every year and forest doesn't.</p>
+
+<h2>Dates</h2>
+<p>Each clearing gets a date range: the last picture that still showed forest and the first that showed bare ground. In summer
+that's usually a week or two. In winter it can be months, because a fresh cut and leafless woods look alike from space.</p>
+
+<h2>How we checked it</h2>
+<p>We drew 750 random 2 km squares across Virginia, in three batches. None were used to tune the first rules. For every find,
+and for every alert from the University of Maryland's GLAD system (the alerts behind Global Forest Watch) that we didn't
+match, we made before and after pictures and labeled each one by eye: cleared, not cleared, or unsure.</p>
+<p>Claude, an AI model, labeled all of them; a person checked a sample, including every case Claude was unsure about and every
+false alarm. Where both gave a firm answer they nearly always agreed. We also labeled 300 random forest spots that nothing had
+flagged, without knowing which were which, to count the clearings that both tools missed.</p>
+<table><tr><th>What we measured</th><th class=n>Result</th></tr>
+<tr><td>Confirmed acres that are real clearings</td><td class=n>about 98%</td></tr>
+<tr><td>Share of all 2026 clearing the confirmed group finds, by area</td><td class=n>about 77% (68 to 87%)</td></tr>
+<tr><td>GLAD alerts that were real clearings, for comparison</td><td class=n>53%</td></tr></table>
+<p class=fine>Ranges are 95% ranges from resampling the labeled items. The 77% counts clearings neither tool saw.</p>
+<p>When we changed a rule, we tested it on squares it had never seen before trusting it. Two examples:</p>
+<ul>
+<li>Outlining whole clearings raised confirmed acres by 22% on 250 fresh squares, and at least 97.6% of the added area was real
+cut when checked against aerial photos and later satellite pictures.</li>
+<li>That first version spread too far in mountain hardwoods cut in winter, because leafless woods look bare. We caught it by
+comparing mountains and lowlands separately, fixed it to use only summer pictures after the cut, and checked the worst
+cases: in the 34 squares hit hardest, the largest "possible" finds went from 11,490 acres combined to 177.</li>
+<li>The first statewide run with the fix turned up a 692 acre "possible" clearing in Louisa County that wasn't there. One hazy
+picture had slipped past the cloud check and made a whole square of woods look bare for a day. Two fixes followed: an area
+only joins a clearing if it stays bare in most pictures over the following two months, and a picture in which a whole
+square of woods suddenly looks far less green than in the pictures a few weeks either side is now treated as cloudy
+(about 1 picture in 70). On the 250 test squares neither changed the confirmed total by more than 0.2%.</li>
+<li>After those changes we measured the catch rate again on the same random squares and the same blind labels. It went
+from 71% to 77%, mostly because outlining whole clearings now covers spots that had been counted as missed.</li>
+</ul>
+
+<h2>Where it falls short</h2>
+<ul>
+<li><span class=k>About 1 in 4 acres of clearing are missed.</span> Mostly harvests cut in winter that greened up by summer.</li>
+<li><span class=k>Small and narrow clearings</span> (house lots, roads) are missed more often.</li>
+<li><span class=k>Fall and winter dates are rough</span>, and so are late-fall finds in the mountains, which is why they wait for summer.</li>
+<li><span class=k>It can't yet tell logging from building.</span> Harvests green back up within a couple of summers and building sites
+don't, so the difference only shows a year or two later.</li>
+<li><span class=k>Clouds</span> can hide a clearing for weeks and widen its date range.</li>
+<li><span class=k>Edges and boundaries are approximate</span>, to within tens of feet. Flags for streams and protected land are worth a
+closer look, not a sign of wrongdoing.</li>
+</ul>
+
+<h2>How it was built</h2>
+<p>Cutline is an independent project, built with AI coding assistance (Claude, by Anthropic). Claude also did the first round
+of labels, and a person reviewed a sample as described above. Pictures: Copernicus Sentinel-2 (ESA), via the Element 84
+Earth Search archive. Tree map: ESA WorldCover. Comparison: UMD GLAD alerts and the Hansen Global Forest Change maps.
+Findings are free to reuse under CC BY 4.0.</p>
+<p class=fine style="margin-top:28px"><a href="./">Back to the map</a> &middot; <a href="press.html">For reporters and researchers</a> &middot; <a href="https://github.com/acpatrick/cutline/issues">Spot a mistake? Tell us</a></p>
+
+<script>(function(){try{var q=location.search,s=localStorage;if(/[?&]notrack\b/.test(q)){s.setItem('notrack','1');alert('Done: this browser will not be counted as a visit.')}if(/[?&]track\b/.test(q)){s.removeItem('notrack');alert('Done: this browser counts as a visit again.')}if(s.getItem('notrack'))return}catch(e){}var b=document.createElement('script');b.defer=true;b.src='https://static.cloudflareinsights.com/beacon.min.js';b.setAttribute('data-cf-beacon','{"token": "bd5a5560eb614c39a07f5998be542b20"}');document.head.appendChild(b)})()</script>
+</body></html>
