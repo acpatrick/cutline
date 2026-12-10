@@ -1,0 +1,19 @@
+﻿Cutline data license
+
+The Cutline findings (clearing outlines, dates, acres, tiers, flags and county totals, in finds.csv,
+finds.geojson and on the map) are licensed under Creative Commons Attribution 4.0 International (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+You may copy, share and adapt them for any purpose, including commercially, as long as you give credit:
+    Cutline (acpatrick.github.io/cutline), <year>
+and link back where you can.
+
+Parts that are not ours and keep their own terms:
+- Road and stream names and distances come from OpenStreetMap: (c) OpenStreetMap contributors, ODbL 1.0
+  (https://opendatacommons.org/licenses/odbl/). If you reuse those columns, the ODbL applies to them.
+- Satellite pictures: contain modified Copernicus Sentinel data (free to use with this credit).
+- Aerial photos: USDA National Agriculture Imagery Program (public domain).
+- Tree map used for screening: ESA WorldCover 2021 (CC BY 4.0).
+- Protected land: Virginia Department of Conservation and Recreation, Natural Heritage Program (not legal boundaries).
+
+Findings come from automated satellite analysis with a published error rate; they are not legal determinations.

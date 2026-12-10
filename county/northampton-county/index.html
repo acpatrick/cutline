@@ -1,0 +1,972 @@
+<!doctype html><html lang=en><head><base href="../../"><meta charset=utf-8>
+<script>/* Pin the page's own folder as an absolute base before anything can change the address bar. Opening a county
+pushes /cutline/county/NAME/, and without this every later fetch (details/, shapes/) and picture went to
+/cutline/county/NAME/details/... and 404ed (user, 2026-12-02: dots vanished when zoomed in, "Couldn't load this
+find"). County pages carry <base href="../../"> (inserted ahead of this): it is made absolute here too, so it can't
+be re-read against a later address either. */
+{ const b = document.querySelector('base') || document.head.insertBefore(document.createElement('base'), document.head.firstChild);
+  b.setAttribute('href', b.getAttribute('href') ? new URL(b.getAttribute('href'), location.href).href
+                                                : location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '')); }</script>
+<meta name=viewport content="width=device-width,initial-scale=1"><meta name=color-scheme content=dark>
+<title>Cutline: Forest clearing in Northampton County, Virginia, 2026</title><meta name=description content="45 acres of forest cleared in Northampton County, Virginia in 2026 (0.0% of its land), from 7 clearings found in free satellite pictures. See each one on the map, with before and after pictures."><link rel=canonical href="https://acpatrick.github.io/cutline/county/northampton-county/"><meta property="og:type" content="website"><meta property="og:site_name" content="Cutline"><meta property="og:title" content="Forest clearing in Northampton County, Virginia, 2026"><meta property="og:description" content="45 acres of forest cleared in Northampton County, Virginia in 2026 (0.0% of its land), from 7 clearings found in free satellite pictures. See each one on the map, with before and after pictures."><meta property="og:url" content="https://acpatrick.github.io/cutline/county/northampton-county/"><meta property="og:image" content="https://acpatrick.github.io/cutline/og/county/northampton-county.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel=alternate type="application/rss+xml" title="Cutline: new clearings in Northampton County" href="county/northampton-county/feed.xml"><link rel=icon href="/cutline/favicon.svg" type="image/svg+xml">
+<link rel=stylesheet href="lib/leaflet.css"><script src="lib/leaflet.js"></script>
+<style>@font-face{font-family:'Source Serif 4';font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/sourceserif4-600-latin.woff2) format('woff2')}
+:root{--ink:#f2f0ea;--mute:#a19e95;--faint:#6d6a63;--line:#2c2b28;--bg:#0c0c0b;--pane:#141413;--hover:#1e1d1b;
+ --flag:#ff9f5a;--drawer:400px;--yel:#ffd600}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+ font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+#map{position:fixed;inset:0;background:#0e0e0d}
+/* Source Serif 4 (SIL Open Font License) for titles and big numbers only, like a printed land map; chosen 2026-11-30 */
+#head h1,#head .tot b,.big,#body h2,.about .stats b{font-family:'Source Serif 4',Georgia,serif;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums}
+
+/* header, top left */
+#head{position:fixed;top:14px;left:14px;z-index:500;background:var(--pane);border:1px solid var(--line);border-radius:10px;
+ padding:12px 16px 13px;max-width:min(430px,calc(100vw - 28px));box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#head .brand{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;margin-bottom:3px}
+#head .brand svg{flex:none}
+#head .draft{margin-left:auto;font-size:12px;color:var(--faint);border:1px solid var(--line);border-radius:20px;padding:0 8px}
+#head h1{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em}
+#head .tot{display:flex;align-items:baseline;gap:6px;margin-top:8px}
+#head .tot b{font-size:30px;font-weight:650;letter-spacing:-.02em;line-height:1}
+#head .tot span{color:var(--mute)}
+#head .sub{color:var(--mute);font-size:13px;margin-top:4px;line-height:1.4}
+#head .share{color:var(--ink);font-size:14px;margin-top:5px}
+#head .hint{color:var(--yel);font-size:13px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+#head .newv{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+#head .newv[hidden]{display:none}
+#head .newv button{background:none;border:0;padding:0;color:var(--yel);cursor:pointer;font-size:13px;text-align:left}
+#head .newv button b{font-weight:650}
+#head .newv #newx{margin-left:auto;color:var(--faint);font-size:17px;line-height:1;padding:0 2px}
+.fbtn{display:none}
+
+/* top right: search and base map */
+#tools{position:fixed;top:14px;right:14px;z-index:500;display:flex;gap:8px;align-items:center;transition:right .2s}
+body.open #tools{right:calc(var(--drawer) + 14px)}
+#q{width:250px;background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:8px 12px;outline:none;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#q:focus{border-color:#55534d}
+.seg{display:flex;background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:3px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.seg button{background:none;border:0;padding:5px 11px;border-radius:5px;cursor:pointer;color:var(--mute)}
+.seg button.on{background:#2a2926;color:var(--ink)}
+.iconbtn{background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.iconbtn:hover,.seg button:hover{color:var(--ink)}
+
+/* bottom: filters and timeline */
+#dock{position:fixed;left:14px;right:14px;bottom:14px;z-index:500;background:var(--pane);border:1px solid var(--line);
+ border-radius:10px;padding:10px 14px 8px;box-shadow:0 6px 24px rgba(0,0,0,.45);transition:right .2s}
+body.open #dock{right:calc(var(--drawer) + 14px)}
+.row{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+#dock>.row{min-height:28px}   /* room for the filter pills before the script adds them: desktop layout shift 0.13, 2026-12-07 */
+.pill{display:flex;align-items:center;gap:7px;background:none;border:1px solid var(--line);border-radius:20px;padding:3px 11px 3px 9px;cursor:pointer;font-size:13.5px}
+.pill i{width:10px;height:10px;border-radius:50%;flex:none}
+.pill .n{color:var(--mute)}
+.pill.off{opacity:.42}
+.pill.off i{background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--faint)}
+.pill:hover{background:var(--hover)}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--mute);cursor:pointer;margin-left:6px}
+.chk input{accent-color:#d8d4ca;margin:0}
+.chk .num{color:var(--faint)}
+#range{margin-left:auto;font-size:13px;color:var(--mute)}
+#range a{color:var(--ink);cursor:pointer;margin-left:6px;text-decoration:underline;text-underline-offset:2px}
+#tl{display:block;width:100%;height:74px;margin-top:6px;cursor:crosshair;touch-action:none}
+#tl text{fill:var(--faint);font-size:11px}
+.tlhint{font-size:12px;color:var(--faint);margin-top:1px}
+
+/* legend for county shading */
+#legend{position:fixed;left:14px;z-index:400;background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:12.5px;color:var(--mute);transition:opacity .2s}
+#legend .bar{width:180px;height:8px;border-radius:4px;margin:5px 0 3px}
+#legend .ends{display:flex;justify-content:space-between}
+i.hz{display:inline-block;width:12px;height:10px;border-radius:2px;background:rgba(232,230,224,.35);border:1px solid rgba(232,230,224,.5);margin:0 6px 0 2px;vertical-align:-1px}
+.chk[hidden]{display:none}
+
+/* drawer */
+#drawer{position:fixed;top:0;right:0;bottom:0;width:var(--drawer);z-index:600;background:var(--pane);border-left:1px solid var(--line);
+ transform:translateX(100%);transition:transform .2s;overflow-y:auto;box-shadow:-10px 0 30px rgba(0,0,0,.4)}
+body.open #drawer{transform:none}
+#drawer .top{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;padding:10px 10px 0;pointer-events:none}   /* z-index: above a find's picture, which hid the close button (user test 2026-12-08) */
+#x{pointer-events:auto;background:#1f1e1c;border:1px solid var(--line);border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:17px;line-height:1}
+#x:hover{background:#2a2926}
+#body{padding:0 20px 30px;margin-top:-22px}
+#body .pic{display:block;margin:0 -20px 14px;background:#000}
+#body .pic img{width:100%;display:block}
+#body .cap{color:var(--faint);font-size:12.5px;padding:6px 20px 0}
+.cmp{position:relative;margin:0 -20px;background:#000;user-select:none;touch-action:none;cursor:ew-resize;overflow:hidden}
+.cmp>div.im{position:absolute;inset:0;background-size:200% 100%;background-repeat:no-repeat}
+.cmp .ring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+.cmp.ol .ring{display:block}
+.cmp .ring path{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:5 4}
+.cmp .hd{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6)}
+.cmp .hd:after{content:"";position:absolute;top:50%;left:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;
+ box-shadow:0 1px 6px rgba(0,0,0,.5);background-image:linear-gradient(90deg,transparent 7px,#555 7px,#555 9px,transparent 9px,transparent 17px,#555 17px,#555 19px,transparent 19px);background-size:26px 10px;background-position:0 8px;background-repeat:no-repeat}
+.cmp .lab{position:absolute;bottom:8px;font-size:12px;background:rgba(0,0,0,.62);padding:2px 7px;border-radius:4px;pointer-events:none}
+.cmp .lab.l{left:8px} .cmp .lab.r{right:8px}
+.cmpbar{display:flex;align-items:center;gap:10px;margin:8px 0 14px;font-size:12.5px;color:var(--faint)}
+.cmpbar button{margin-left:auto;background:#1f1e1c;border:1px solid var(--line);border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12.5px;color:var(--mute)}
+.cmpbar button.on{color:var(--ink);border-color:#55534d}
+.sortbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:14px 0 8px;font-size:12.5px;color:var(--faint)}
+.sortbar button{background:#1f1e1c;border:1px solid var(--line);border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12.5px;color:var(--mute)}
+.sortbar button.on{color:var(--ink);border-color:#55534d} .sortbar button:hover{color:var(--ink)}
+.aer{position:relative;margin:0 -20px;background-color:#000;background-size:100% auto;background-repeat:no-repeat;aspect-ratio:480/384}
+.aer svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.aer.nool svg{display:none}
+.aer path{fill:none;stroke:#ffd600;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+.aer .lab{position:absolute;left:8px;bottom:8px;font-size:12px;background:rgba(0,0,0,.66);padding:3px 8px;border-radius:4px}
+.satrow{display:flex;gap:6px;align-items:flex-start;margin:10px 0 4px}
+.satrow .th{width:96px;height:96px;flex:none;border-radius:4px;background-repeat:no-repeat;background-color:#000}
+.satrow .tx{font-size:12.5px;color:var(--mute);line-height:1.4;padding-left:6px}
+.satrow .tx b{color:var(--ink);font-weight:500}
+.picbar{display:flex;align-items:center;gap:10px;margin:6px 0 12px;font-size:12.5px;color:var(--faint)}
+.picbar button{margin-left:auto;background:#1f1e1c;border:1px solid var(--line);border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12.5px;color:var(--mute)}
+.picbar button.on{color:var(--ink);border-color:#55534d}
+.cmp .tag{position:absolute;top:10px;left:10px;font-size:13px;font-weight:600;background:rgba(0,0,0,.7);padding:4px 9px;border-radius:5px;pointer-events:none}
+.cmp .tag i{display:inline-block;width:14px;height:0;border-top:2.5px solid #ffd600;vertical-align:middle;margin-right:7px}
+.cmp svg.ol{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cmp.nool svg.ol{display:none}
+.cmp svg.ol path.nb{stroke-width:1.5;stroke-dasharray:4 3;opacity:.9;filter:none}
+.cmp svg.ol path{fill:none;stroke:#ffd600;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(0,0,0,.85))}
+.kind{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13.5px}
+.kind i{width:10px;height:10px;border-radius:50%}
+.big{font-size:34px;font-weight:650;letter-spacing:-.02em;line-height:1.05;margin:4px 0 2px}
+.big small{font-size:15px;font-weight:400;color:var(--mute);letter-spacing:0}
+#body h2{font-size:21px;font-weight:600;margin:4px 0 2px;letter-spacing:-.01em}
+#body p{margin:8px 0}
+#body .m{color:var(--mute)}
+#body .flag{color:var(--flag)}
+#body .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0;font-size:14px}
+#body .facts dt{color:var(--faint)} #body .facts dd{margin:0}
+#body a{color:var(--ink);text-underline-offset:2px}
+.btns{display:flex;gap:8px;margin:14px 0 4px}
+.btns button,.btns a{background:#1f1e1c;border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer;font-size:13.5px;text-decoration:none}
+.btns button:hover,.btns a:hover{background:#2a2926}
+.ask{margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;line-height:2}
+.ask a{display:inline-block;margin:0 6px 0 0;padding:1px 10px;border:1px solid var(--line);border-radius:14px;text-decoration:none;line-height:1.7}
+.ask a:hover{background:#2a2926}
+.ask .m{display:block;font-size:12.5px;line-height:1.45;margin-top:4px}
+.list{margin:6px -20px 0;border-top:1px solid var(--line)}
+.list button{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 20px;cursor:pointer;text-align:left}
+.list button:hover{background:var(--hover)}
+.list i{width:9px;height:9px;border-radius:50%;flex:none}
+.list .a{margin-left:auto;color:var(--mute);white-space:nowrap;padding-left:8px}
+.more{display:block;width:calc(100% + 40px);margin:0 -20px;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 20px;color:var(--yel);cursor:pointer;text-align:left;font-size:14px}
+.more:hover{background:var(--hover)}
+.alt{font-size:13.5px;margin:2px 0 8px} .alt button{background:none;border:0;padding:0;color:var(--yel);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.split{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0}
+.split div{font-size:13px;color:var(--mute)} .split b{display:block;font-size:19px;color:var(--ink);font-weight:600}
+.about p{color:var(--mute);font-size:14px}
+.about h3{font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;margin:26px 0 10px;color:var(--faint)}
+.about .lede{color:var(--ink);font-size:15px;margin:6px 0 16px}
+.about .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.about .stats div{background:#1b1a18;border:1px solid var(--line);border-radius:9px;padding:11px 12px}
+.about .stats b{display:block;font-size:23px;font-weight:650;letter-spacing:-.02em;line-height:1.1;color:var(--yel)}
+.about .stats span{display:block;font-size:12.5px;color:var(--mute);line-height:1.35;margin-top:4px}
+.about .fine{font-size:12.5px;color:var(--faint);margin:8px 0 0}
+.about .steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.about .steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;column-gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.about .steps li:first-child{border-top:0}
+.about .steps li:before{content:counter(s);grid-row:span 2;width:24px;height:24px;border-radius:50%;border:1px solid #4a473f;color:var(--yel);font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.about .steps b{font-weight:600;font-size:14px} .about .steps span{color:var(--mute);font-size:13.5px}
+.about .key div{display:grid;grid-template-columns:14px 1fr auto;column-gap:10px;padding:7px 0;border-top:1px solid var(--line);align-items:center}
+.about .key div:first-child{border-top:0}
+.about .key i{width:11px;height:11px;border-radius:50%} .about .key i.dash{border-radius:2px;border:1.5px dashed var(--ink);width:12px;height:10px}
+.about .key b{font-weight:600;font-size:14px} .about .key em{font-style:normal;color:var(--mute);font-size:12.5px}
+.about .key span{grid-column:2 / 4;color:var(--mute);font-size:13px}
+.about .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 6px}
+.about .btnrow a{background:#1f1e1c;border:1px solid var(--line);border-radius:7px;padding:6px 12px;font-size:13.5px;text-decoration:none;color:var(--ink)}
+.about .btnrow a:hover{border-color:var(--yel)}
+.about .more{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.about .more summary{cursor:pointer;color:var(--mute);font-size:13.5px} .about .more summary:hover{color:var(--ink)}
+.about .more p{font-size:12.5px}
+
+/* map bits */
+.leaflet-container{font:inherit;background:#0e0e0d}
+.leaflet-interactive:focus{outline:none}   /* no focus box around a tapped county */
+.leaflet-control-attribution{background:rgba(12,12,11,.75)!important;color:var(--faint);font-size:11px}
+.leaflet-control-attribution a{color:var(--faint)}
+.leaflet-bar a{background:var(--pane);color:var(--ink);border-color:var(--line)}
+.leaflet-bar a:hover{background:var(--hover)}
+.leaflet-bar{border:1px solid var(--line)!important;box-shadow:0 6px 24px rgba(0,0,0,.45)!important}
+.leaflet-tooltip.tip{background:var(--pane);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 10px;box-shadow:0 6px 24px rgba(0,0,0,.5);font-size:13px}
+.leaflet-tooltip.tip:before{display:none}
+.tip .m{color:var(--mute)}
+#ttl{position:fixed;z-index:700;pointer-events:none;background:var(--pane);border:1px solid var(--line);border-radius:7px;padding:5px 9px;font-size:12.5px;display:none;white-space:nowrap}
+
+@media (max-width:820px){
+ :root{--drawer:100vw}
+ #head{right:14px;padding:10px 12px} #head .tot b{font-size:24px} #head .sub,#head .hint{display:none}
+ #dock>.row{display:none} #dock.showf>.row{display:flex}
+ .fbtn{display:inline-block;background:none;border:1px solid var(--line);border-radius:20px;padding:3px 12px;font-size:13px;color:var(--mute);cursor:pointer;margin-bottom:2px}
+ #dock.showf .fbtn{color:var(--ink);border-color:#55534d}
+ #tools{left:14px;right:14px;flex-wrap:wrap;gap:6px} body.open #tools{right:14px} #q{flex:1 1 110px;min-width:0} .tlhint{display:none}
+ .seg button{padding:5px 8px} .iconbtn{padding:7px 10px}   /* search, Map/Satellite, Near me and About fit one row on a 390 px phone */
+ #q{width:170px} .nmt{display:none}
+ body.open #dock{right:14px}
+ #drawer{top:auto;height:52vh;width:100%;border-left:0;border-top:1px solid var(--line);border-radius:12px 12px 0 0;transform:translateY(100%)}
+ body.open #head,body.open #dock{display:none}
+ #legend{display:none}
+}
+</style></head><body class=open>
+<div id=map></div>
+
+<header id=head>
+ <div class=brand><svg width=14 height=14 viewBox="0 0 14 14"><path d="M7 1 12 11H2Z" fill=none stroke="#ffd600" stroke-width=1.6 stroke-linejoin=round /></svg>Cutline</div>
+ <h1>Forest clearing in Virginia, 2026</h1>
+ <div class=tot><b id=acres class=num>0</b><span>acres of clearing found</span></div>
+ <div class=share id=share></div>
+ <div class=sub id=totsub></div>
+ <div class=hint>Click a county, search an address, or tap Near me to see what&rsquo;s been cut around you.</div>
+ <div class=newv id=newv hidden></div>
+</header>
+
+<div id=tools>
+ <input id=q list=places placeholder="Address, town, county or ZIP" autocomplete=off aria-label="Address, town, county or ZIP code">
+ <datalist id=places></datalist>
+ <div class=seg><button id=b-dark class=on>Map</button><button id=b-sat>Satellite</button></div>
+ <button class=iconbtn id=nearme title="Clearings around where you are" aria-label="Clearings near me"><svg width=13 height=13 viewBox="0 0 14 14" style="vertical-align:-1px"><circle cx=7 cy=7 r=4.2 fill=none stroke=currentColor stroke-width=1.6 /><circle cx=7 cy=7 r=1.4 fill=currentColor /><path d="M7 0v2.4M7 11.6V14M0 7h2.4M11.6 7H14" stroke=currentColor stroke-width=1.6 /></svg><span class=nmt> Near me</span></button>
+ <button class=iconbtn id=about>About</button>
+</div>
+
+<div id=legend><div>Share of land cleared, 2026</div><div class=bar id=lbar></div><div class=ends><span>0%</span><span id=lmax></span></div></div>
+
+<section id=dock>
+ <button class=fbtn id=fbtn>Filters</button>
+ <div class=row>
+  <span id=pills class=row></span>
+  <label class=chk title="Spots that also went bare in earlier summers, so probably crops or pasture rather than woods"><input type=checkbox id=nofield checked>Hide farm fields <span class=num id=nfield></span></label>
+  <label class=chk title="Clearings close to a mapped stream, or on conservation easements, national or state forest and other protected land"><input type=checkbox id=onlyflag>Only near streams or on protected land <span class=num id=nflag></span></label>
+<label class=chk id=hazechk hidden title="Squares where the satellite had fewer than 2 clear looks in the last month (clouds), or where our update failed. Clearings there may show up late."><input type=checkbox id=hazeon checked><i class=hz></i>Haze where we couldn&rsquo;t see <span class=num id=nhaze></span></label>
+  <span id=range></span>
+ </div>
+ <svg id=tl></svg>
+ <div class=tlhint>Acres found each week, by when the spot was first seen bare. Winter cuts often first show up in spring, once the woods around them green up, so spring weeks include cutting done over the winter. Drag across to pick dates.</div>
+</section>
+
+<aside id=drawer aria-live=polite><div class=top><button id=x aria-label=Close>&times;</button></div><div id=body><div style="height:40px"></div><h2>Northampton County</h2><div class="big num">45 <small>acres cleared</small></div><p class=m>0.0% of the land in 2026, from 7 confirmed clearings.</p><p class=m style="margin-top:18px">Largest clearings</p><ul class=m><li>about 0.3 mi from Kmc Lane, Northampton County: 17 acres, cleared between Apr 4 and Apr 21, 2026</li><li>about 0.1 mi from Occohannock Neck Road (Route 183), Northampton County: 10 acres, cleared between Aug 12 and Sep 1, 2026</li><li>about 0.1 mi from Hog Island Lane, Northampton County: 9 acres, cleared between Feb 28 and Nov 15, 2026</li><li>about 0.2 mi from Johnson Town Road (Route 618), Northampton County: 4 acres, cleared between Jul 3 and Jul 18, 2026</li><li>about 0.2 mi from Wardtown Road (Route 606), Northampton County: 2 acres, cleared between May 4 and May 19, 2026</li><li>about 0.2 mi from Broadwater Road (Route 652), Northampton County: 2 acres, cleared between Jun 8 and Jul 3, 2026</li><li>by Manor Street, Northampton County: 1 acres, cleared between Dec 30, 2025 and Jan 29, 2026</li></ul><p class=m style="margin-top:18px">Next door: <a href="county/accomack-county/">Accomack County</a> (396 ac)</p><p class=m style="margin-top:18px"><a href="county/northampton-county/feed.xml">Follow new clearings in Northampton County (RSS)</a></p><p class=m style="margin-top:18px">Who to call in Northampton County</p><ul class=m><li>Logging, or mud from a logging job reaching a stream: the Department of Forestry forester for Northampton County (<a href="https://www.dof.virginia.gov/forest-management-health/landowner-assistance/find-a-forester/find-a-dof-forester/">pick Northampton County here</a>). They can check whether the harvest was filed.</li><li>Clearing for building: Northampton County's land development, zoning or erosion and sediment control office. Ask whether a permit was issued for the address.</li><li>Trees taken from your land without permission: the sheriff or police, and the Department of Forestry (<a href="https://dof.virginia.gov/forest-management-health/landowner-assistance/suspected-timber-trespass-or-timber-theft">timber theft help</a>).</li><li>Who owns the land: Northampton County's online parcel map usually shows the owner.</li></ul><details class=m style="margin-top:18px"><summary style="cursor:pointer">Put this map on your site</summary><p style="margin:8px 0">Free to use; please keep the credit line on the map. Copy this code:</p><textarea readonly rows=4 style="width:100%;font:12px/1.4 monospace;background:var(--pane);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px" onclick="this.select()">&lt;iframe src=&quot;https://acpatrick.github.io/cutline/county/northampton-county/&quot; title=&quot;Forest clearing in Northampton County, Virginia, 2026&quot; width=&quot;100%&quot; height=&quot;560&quot; style=&quot;border:0&quot; loading=&quot;lazy&quot;&gt;&lt;/iframe&gt;</textarea></details><p class=m style="margin-top:18px"><a href="trees-cut-near-me.html">Trees cut near you? How to find out what happened</a> &middot; <a href="largest.html">Largest clearings in Virginia</a></p></div></aside>
+<div id=ttl></div>
+
+<template id=abouttpl><div class=about>
+ <div style="height:40px"></div>
+ <h2>About this map</h2>
+ <p class=lede>Every 2 km square of Virginia checked, in free Sentinel-2 satellite pictures taken about every 5 days, through December 9, 2026.</p>
+ <div class=stats>
+  <div><b>3 in 4</b><span>acres of 2026 clearing that we find</span></div>
+  <div><b id=realrate></b><span>of acres marked Cleared were real clearings</span></div>
+  <div><b>5 days</b><span>between satellite looks</span></div>
+ </div>
+ <p class=fine>Both rates come from checking random spots across Virginia by hand. Most misses are harvests cut in winter that had greened up by summer.</p>
+ <h3>How it works</h3>
+ <ol class=steps>
+  <li><b>Watch</b><span>Free Sentinel-2 satellite pictures of every 2 km square, about every 5 days.</span></li>
+  <li><b>Spot</b><span>Woods that stayed green all winter, then show bare ground three looks in a row.</span></li>
+  <li><b>Check</b><span>Farm fields are screened out, and winter finds wait for a summer picture before they count.</span></li>
+ </ol>
+ <p><a href="methods.html">How it works in full: how we checked it, and where it falls short</a></p>
+ <h3>What the colors mean</h3>
+ <div class=key id=tierkey></div>
+ <h3>Trees cut near you?</h3>
+ <p><a href="trees-cut-near-me.html">How to find out what happened, and who to call</a></p>
+ <h3>Largest clearings</h3>
+ <p><a href="largest.html">The 100 biggest clearings, and the counties that lost the most forest</a></p>
+ <h3>Easement watch</h3>
+ <p><a href="easements.html">Clearings on conservation easements and protected land, by who holds it</a></p>
+ <h3>About the orange flags</h3>
+ <p>Some clearings come close to a mapped stream or sit on protected land. A flag means worth a closer look, not a sign of wrongdoing: forestry is allowed on most easements and in national forests, and our edges and the mapped lines can each be off by tens of feet.</p>
+ <div class=btnrow><a href="finds.csv" download>Download spreadsheet</a><a href="finds.geojson" download>Map file</a><a href="feed.xml">Follow updates (RSS)</a><a href="https://github.com/acpatrick/cutline/issues">Report a mistake</a></div>
+ <p class=fine>Using this data in a story, report or project? Please credit it as <b>&ldquo;Cutline (acpatrick.github.io/cutline), 2026&rdquo;</b> and link back, so others can find the source and its error rate. The findings (outlines, dates, acres, tiers and flags) are free to reuse under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; road and stream names stay under OpenStreetMap&rsquo;s ODbL, and the pictures under Copernicus and USDA terms (<a href="DATA-LICENSE.txt">details</a>).</p>
+ <details class=more><summary>Sources, credits and privacy</summary><p>Satellite: contains modified Copernicus Sentinel data 2025&ndash;2026. Aerial photos: USDA National Agriculture Imagery Program (NAIP). Tree map: &copy; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium (CC BY 4.0).</p><p>Counties: US Census. Protected land and easements: Virginia Department of Conservation and Recreation, Natural Heritage Program, Conservation Lands Database (not legal boundaries). Forest area for scale: Virginia Department of Forestry (about 16 million acres). Roads and streams: &copy; OpenStreetMap contributors (ODbL); stream lines can be off by tens of meters. Map tiles: Esri. Typeface: Source Serif 4 (SIL Open Font License).</p><p>A flag means worth a closer look, not a violation. Forestry is allowed on most easements and in national forests, and stream buffers are recommended practice, not always a legal requirement.</p><p>Built with AI-assisted code (Claude). Test labels by Claude, spot-checked by a person.</p><p>Spot a mistake, or own land shown here and think we got it wrong? <a href="https://github.com/acpatrick/cutline/issues">Tell us</a> and we'll check it.</p><p>Near me: your location is used inside this page only and never sent to us. Search: towns and ZIP codes are looked up inside this page and never leave your browser; a street address is looked up through OpenStreetMap (address search &copy; OpenStreetMap contributors). We count visits anonymously with Cloudflare Web Analytics: no cookies, nothing that identifies you.</p></details>
+ <p class=fine style="margin-top:14px">Cutline is a Perilune project, alongside <a href="https://acpatrick.github.io/heliograph/">Heliograph</a>, which tells you whether RTK GPS will work today. Questions, press or partnerships: <a href="mailto:perilune.gps@gmail.com">perilune.gps@gmail.com</a>.</p>
+</div></template>
+
+<script type=module>
+// the map's data is one shared file: the main page and every county page (county/<slug>/, base ../../) read it
+const D = await (await fetch('data.json')).json();
+const ROOTP = new URL('./', document.baseURI).pathname;      // '/cutline/' on every page, county pages included
+const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');   // same rule as mapsite.slug
+const T = D.tiers, $ = id => document.getElementById(id);
+// the page carries a slim row per find; outlines (shapes/) and the rest (details/) are fetched when needed
+const F = D.core.map(([id, lat, lon, acres, tier, pending, field, nflag, county, first_bare]) =>
+  ({properties: {id, lat, lon, acres, tier, pending: !!pending, field: !!field, nflag, county, first_bare}}));
+const BYID = {}; F.forEach(f => BYID[f.properties.id] = f.properties);
+// one retry after a short pause: a dropped request on a weak phone signal shouldn't fail a find (2026-12-01)
+const getJ1 = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+const getJ = u => getJ1(u).catch(() => new Promise(ok => setTimeout(ok, 800)).then(() => getJ1(u)));
+// a failed download is forgotten, so the next tap tries again instead of failing straight away
+const chunk = k => CH[k] ||= getJ(`details/${k}.json`).catch(e => { delete CH[k]; throw e; });
+const HAS = new Set(D.tiles), TILES = {}, CH = {};
+const tileKey = (lat, lon) => `${Math.floor(lat / D.tile)}_${Math.floor(lon / D.tile)}`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString();
+const day = s => Date.parse(s + 'T12:00:00Z');
+const short = t => new Date(t).toLocaleDateString([], {month: 'short', day: 'numeric', timeZone: 'UTC'});
+F.forEach(f => { const p = f.properties; p.t = day(p.first_bare); p.counted = p.tier === 'confirmed' && !p.pending && !p.field; });
+
+// ---------- map and base layers
+const map = L.map('map', {preferCanvas: true, zoomSnap: 0.5, zoomControl: false});
+L.control.zoom({position: 'bottomright'}).addTo(map);
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+const esri = s => `https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`;
+const dark = L.layerGroup([
+  // maxZoom 17: past one step over the tiles' own detail the dark map is a gray blur (user test 2026-12-08); Satellite goes to 19
+  L.tileLayer(esri('Canvas/World_Dark_Gray_Base'), {maxNativeZoom: 16, maxZoom: 17, attribution: 'Map &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'}),
+  L.tileLayer(esri('Canvas/World_Dark_Gray_Reference'), {maxNativeZoom: 16, maxZoom: 17, pane: 'shadowPane'})]).addTo(map);
+const sat = L.layerGroup([
+  L.tileLayer(esri('World_Imagery'), {maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'}),
+  L.tileLayer(esri('Reference/World_Boundaries_and_Places'), {maxZoom: 19, pane: 'shadowPane'})]);
+function base(which) {
+  const s = which === 'sat';
+  map.removeLayer(s ? dark : sat); (s ? sat : dark).addTo(map);
+  $('b-sat').classList.toggle('on', s); $('b-dark').classList.toggle('on', !s);
+}
+$('b-dark').onclick = () => base('dark'); $('b-sat').onclick = () => base('sat');
+map.createPane('counties').style.zIndex = 450;   // above the dots' canvas (400), which would swallow county clicks
+
+// ---------- where the map couldn't see (ideas 2026-12-07, short 5; statewide.blind_layer, behind its fade.flag): squares
+// with fewer than 2 clear looks in the last month, or where the update failed, get a light haze over everything (finds
+// under it fade too). The haze never takes clicks. Squares are rebuilt from row and column as statewide.grid does.
+const BL = D.blind && D.blind.sq ? D.blind.sq.split(';').map(s => s.split(',')) : [];
+let hazeL = null;
+if (BL.length) {
+  const dl = D.blind.dlat, rows = {};
+  BL.forEach(([i, j]) => (rows[i] ||= []).push(+j));
+  const rects = [];
+  for (const i in rows) {               // one rectangle per run of side-by-side squares in a row
+    const lat = +i * dl, dlon = dl / Math.cos((lat + dl / 2) * Math.PI / 180), js = rows[i].sort((a, b) => a - b);
+    for (let k = 0; k < js.length;) { let e = k; while (e + 1 < js.length && js[e + 1] === js[e] + 1) e++;
+      rects.push([[lat, js[k] * dlon], [lat, (js[e] + 1) * dlon], [lat + dl, (js[e] + 1) * dlon], [lat + dl, js[k] * dlon]]); k = e + 1; }
+  }
+  const pane = map.createPane('haze'); pane.style.zIndex = 460; pane.style.pointerEvents = 'none';
+  hazeL = L.polygon(rects.map(r => [r]), {renderer: L.canvas({pane: 'haze'}), interactive: false, stroke: false,
+    fillColor: '#e8e6e0', fillOpacity: .22}).addTo(map);
+  $('hazechk').hidden = false;
+  $('nhaze').textContent = fmt(BL.length);
+  $('hazeon').onchange = () => $('hazeon').checked ? hazeL.addTo(map) : map.removeLayer(hazeL);
+}
+const hazeShare = BL.length / ((D.blind && D.blind.n) || 1);
+const hazeNear = (lat, lon, km) => BL.some(([i, j]) => { const dl = D.blind.dlat, la = (+i + .5) * dl,
+  lo = (+j + .5) * dl / Math.cos((+i * dl + dl / 2) * Math.PI / 180); return kmTo(lat, lon, la, lo) <= km + 1.4; });
+
+const outline = D.outline ? L.geoJSON(D.outline, {style: {color: '#d9d4c9', weight: 1.2, opacity: .5, fill: false},
+  interactive: false, renderer: L.svg()}).addTo(map) : null;
+const home = outline ? outline.getBounds() : L.latLngBounds([[36.54, -83.68], [39.47, -75.24]]);
+function fitHome() {
+  const wide = innerWidth > 820, dockH = $('dock').offsetHeight + 28;
+  // phones: Virginia is wide and the screen narrow, so the half-step zoom rounded it down to a small strip under a big
+  // empty map (user test 2026-12-08). Fit it edge to edge at any zoom, then go back to half steps.
+  if (!wide) map.options.zoomSnap = 0;
+  map.fitBounds(home, {paddingTopLeft: [wide ? 40 : 2, wide ? 60 : $('head').offsetHeight + 70],
+    paddingBottomRight: [wide ? 40 : 2, dockH], animate: false});
+  map.options.zoomSnap = 0.5;
+}
+
+// ---------- state and filters
+const S = {tiers: {confirmed: true, possible: true, partial: true}, t0: -Infinity, t1: Infinity, sel: null, county: null};
+const visible = p => S.tiers[p.tier] && p.t >= S.t0 && p.t <= S.t1
+  && !($('nofield').checked && p.field) && (!$('onlyflag').checked || p.nflag) && (!S.newOnly || p._new);
+// Cleared counts only what's in the total, as the header does (user 2026-12-08: the pill said 4,532 next to "4,284
+// confirmed clearings"; the difference was the ones waiting on a summer look, which the header names separately)
+const counts = t => F.filter(f => t === 'confirmed' ? f.properties.counted : f.properties.tier === t).length;
+// the panels' row of numbers: cleared = in the total; waiting only when there are some
+const splitRow = (fs, ct, nflag) => { const by = t => fs.filter(p => p.tier === t).length,
+  wait = fs.filter(p => p.tier === 'confirmed' && p.pending && !p.field).length;
+  return `<div class=split><div><b class=num>${fmt(ct)}</b>cleared</div>${wait ? `<div><b class=num>${fmt(wait)}</b>waiting</div>` : ''}<div><b class=num>${fmt(by('possible'))}</b>possible</div><div><b class=num>${fmt(by('partial'))}</b>thinned</div><div><b class=num>${fmt(nflag)}</b>flagged</div></div>`; };
+$('pills').innerHTML = Object.keys(T).map(t => `<button class=pill data-t=${t}><i style="background:${T[t].color}"></i>${esc(T[t].name)} <span class="n num">${fmt(counts(t))}</span></button>`).join('');
+document.querySelectorAll('.pill').forEach(b => b.onclick = () => { S.tiers[b.dataset.t] = !S.tiers[b.dataset.t]; b.classList.toggle('off', !S.tiers[b.dataset.t]); update(); });
+$('fbtn').onclick = () => { $('dock').classList.toggle('showf'); $('fbtn').textContent = $('dock').classList.contains('showf') ? 'Hide filters' : 'Filters'; placeLegend(); };
+$('nofield').onchange = update; $('onlyflag').onchange = update;
+$('nfield').textContent = fmt(F.filter(f => f.properties.field).length);
+$('nflag').textContent = fmt(F.filter(f => f.properties.nflag).length);
+
+// ---------- counties (state zoom)
+const CN = {};
+(D.counties ? D.counties.features : []).forEach(f => CN[f.properties.name] = f);
+$('places').innerHTML = Object.keys(CN).sort().map(n => `<option value="${esc(n)}">`).join('');
+const RAMP = ['#24221c', '#4a4122', '#7a6a22', '#b39a1c', '#e6c40f', '#ffe14d'];
+let shareMax = 1;
+function shade(v) {
+  if (!v) return RAMP[0];
+  const x = Math.min(1, Math.sqrt(v / shareMax)), i = Math.min(RAMP.length - 2, Math.floor(x * (RAMP.length - 1)));
+  const a = RAMP[i], b = RAMP[i + 1], f = x * (RAMP.length - 1) - i;
+  const h = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return '#' + [0, 1, 2].map(k => Math.round(h(a, k) + (h(b, k) - h(a, k)) * f).toString(16).padStart(2, '0')).join('');
+}
+$('lbar').style.background = `linear-gradient(90deg,${RAMP.join(',')})`;
+const agg = {};
+const countyLayer = L.geoJSON(D.counties || {type: 'FeatureCollection', features: []}, {pane: 'counties', renderer: L.svg({pane: 'counties'}),
+  style: () => ({weight: .8, color: '#0c0c0b', fillOpacity: .78, fillColor: RAMP[0]}),
+  onEachFeature: (f, l) => {
+    l.bindTooltip(() => { const a = agg[f.properties.name] || {acres: 0, n: 0};
+      return `<b>${esc(f.properties.name)}</b><br><span class=num>${fmt(a.acres)}</span> acres cleared <span class=m>&middot; ${(100 * a.acres / 640 / f.properties.sqmi).toFixed(1)}% of land</span>`; },
+      {sticky: true, className: 'tip', direction: 'top', offset: [0, -8]});
+    l.on('mouseover', () => l.setStyle({weight: 2, color: '#f2f0ea'}));
+    l.on('mouseout', () => l.setStyle({weight: S.county === f.properties.name ? 2 : .8, color: S.county === f.properties.name ? '#f2f0ea' : '#0c0c0b'}));
+    l.on('click', e => { L.DomEvent.stop(e); l.closeTooltip(); $('q').value = ''; openCounty(f.properties.name, true); });   // on phones a tap would leave the label stuck
+  }});
+
+// ---------- finds
+function fstyle(p) {
+  const c = T[p.tier].color, on = S.sel === p;
+  return {color: on ? '#ffffff' : c, weight: on ? 3 : 1.6, opacity: 1, fillColor: c, fillOpacity: .3, dashArray: p.pending ? '5 4' : null};
+}
+const shapes = L.featureGroup();
+function loadTile(k) {
+  if (!HAS.has(k)) return Promise.resolve();
+  return TILES[k] ||= getJ(`shapes/${k}.json`).then(g => {
+    for (const id in g) { const p = BYID[id]; if (!p || p._geom) continue;
+      p._geom = g[id];
+      const l = L.geoJSON({type: 'Feature', properties: p, geometry: g[id]}, {style: f => fstyle(f.properties)}).getLayers()[0];
+      l.on('click', e => { L.DomEvent.stop(e); pick(p); }); p._shape = l;
+      l.setStyle(p._v ? fstyle(p) : {opacity: 0, fillOpacity: 0}); shapes.addLayer(l); }
+  }).catch(() => { delete TILES[k]; });
+}
+function loadView() {      // outline tiles in view, plus a ring around it
+  if (map.getZoom() < 12) return;
+  const b = map.getBounds(), t = D.tile;
+  for (let r = Math.floor(b.getSouth() / t) - 1; r <= Math.floor(b.getNorth() / t) + 1; r++)
+    for (let c = Math.floor(b.getWest() / t) - 1; c <= Math.floor(b.getEast() / t) + 1; c++) loadTile(`${r}_${c}`);
+}
+map.on('moveend', loadView);
+function nameList() {      // lists show only ids at first; fill in place names from the details files of the rows shown
+  document.querySelectorAll('#body .nm[data-id]').forEach(el => { const p = BYID[+el.dataset.id], k = Math.floor(p.id / D.chunk);
+    chunk(k).then(ch => { const q = ch[p.id]; if (q && q.place && el.isConnected)
+      el.textContent = q.place.replace(/,\s*(County|City) of [^,]+$|,\s*[^,]+ (County|city)$/i, '').replace(/^./, c => c.toUpperCase()); }).catch(() => {}); });
+}
+function details(p) {      // the rest of a find (pictures, text, flags), and the outlines around it
+  const k = Math.floor(p.id / D.chunk), r = Math.floor(p.lat / D.tile), c = Math.floor(p.lon / D.tile), near = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) near.push(loadTile(`${r + dr}_${c + dc}`));
+  return Promise.all([chunk(k).then(ch => { if (!p._full) Object.assign(p, ch[p.id], {_full: true}); }), ...near]);
+}
+const dots = L.layerGroup(F.map(f => { const p = f.properties;
+  const m = L.circleMarker([p.lat, p.lon], {radius: 3, color: '#0c0c0b', weight: 1, fillColor: T[p.tier].color, fillOpacity: .95});
+  m.on('click', e => { L.DomEvent.stop(e); pick(p); }); p._dot = m; return m; }));
+
+function update() {
+  // totals
+  let acres = 0, n = 0;
+  for (const k in agg) delete agg[k];
+  // _t: in the total. Dates, the flag filter and only-new apply; the Cleared pill only hides dots (user test 2026-12-08:
+  // switching it off made the header say "0 acres of clearing found")
+  F.forEach(f => { const p = f.properties; p._v = visible(p);
+    p._t = p.counted && p.t >= S.t0 && p.t <= S.t1 && (!$('onlyflag').checked || p.nflag) && (!S.newOnly || p._new);
+    if (p._t) { acres += p.acres; n++; const a = agg[p.county] ||= {acres: 0, n: 0}; a.acres += p.acres; a.n++; } });
+  $('acres').textContent = fmt(acres);
+  const all = S.t0 === -Infinity;
+  const pend = F.filter(f => f.properties._v && f.properties.tier === 'confirmed' && f.properties.pending).length;
+  $('totsub').textContent = `${fmt(n)} confirmed clearings` + (S.newOnly ? ' new since your last visit'
+    : all ? `, January through ${short(day(D.end))}` : `, ${short(S.t0)} to ${short(S.t1)}`)
+    + (S.tiers.confirmed ? '' : ' (Cleared dots are hidden; the total still counts them)')
+    + `. We catch about ${D.found} acres of clearing, so the true total is higher`
+    + (pend ? `; ${fmt(pend)} more are waiting on a summer look.` : '.')
+    + (hazeShare >= .01 ? ` Clouds or a failed update hid ${Math.round(100 * hazeShare)}% of the map in the last month (hazy squares); clearings there may show up late.` : '');
+  // scale: the share of Virginia's forest (Virginia Department of Forestry: about 16 million acres)
+  if (D.forest) { const pc = 100 * acres / D.forest;
+    $('share').textContent = `${pc >= 0.1 ? 'About ' + pc.toFixed(1) + '%' : pc > 0 ? 'Under 0.1%' : 'None'} of Virginia\u2019s ${Math.round(D.forest / 1e6)} million acres of forest`; }
+  // county shading
+  const shares = Object.entries(agg).map(([k, a]) => CN[k] ? a.acres / 640 / CN[k].properties.sqmi : 0).sort((a, b) => a - b);
+  shareMax = Math.max(1e-6, shares[Math.floor(shares.length * .95)] || shares[shares.length - 1] || 1e-6);
+  $('lmax').textContent = (100 * shareMax).toFixed(1) + '%+';
+  countyLayer.eachLayer(l => { const nm = l.feature.properties.name, a = agg[nm];
+    l.setStyle({fillColor: shade(a ? a.acres / 640 / l.feature.properties.sqmi : 0)}); });
+  restyle();
+  drawTimeline();
+}
+function restyle() {
+  const z = map.getZoom(), r = z < 11 ? 3.5 : 5;
+  // only-new: a few dots say more than county shading. An open county shows its clearings, not its color: on phones a
+  // county fits below zoom 10 and showed as a plain colored shape (user test 2026-12-08)
+  const showC = z < 10 && !S.near && !S.newOnly && !S.county, showS = z >= 12;
+  showC ? countyLayer.addTo(map) : map.removeLayer(countyLayer);
+  $('legend').style.opacity = showC ? 1 : 0;
+  if (showS) { map.removeLayer(dots); shapes.addTo(map); } else { map.removeLayer(shapes); showC ? map.removeLayer(dots) : dots.addTo(map); }
+  if (showS) shapes.eachLayer(l => { const p = l.feature.properties;
+    l.setStyle(p._v ? fstyle(p) : {opacity: 0, fillOpacity: 0}); });
+  if (!showS && !showC) F.forEach(f => { const p = f.properties, m = p._dot, on = S.sel === p;
+    m.setRadius(on ? r + 3 : r);
+    m.setStyle({opacity: p._v ? 1 : 0, fillOpacity: p._v ? .95 : 0, color: on ? '#fff' : '#0c0c0b', weight: on ? 2 : 1});
+    if (m._path) m._path.style.pointerEvents = p._v ? '' : 'none'; });
+}
+map.on('zoomend', restyle);
+
+// ---------- timeline
+const COUNTY_EXTRA = "<p class=m style=\"margin-top:18px\">Who to call in NAME_<\/p><ul class=m><li>Logging, or mud from a logging job reaching a stream: the Department of Forestry forester for NAME_ (<a href=\"https://www.dof.virginia.gov/forest-management-health/landowner-assistance/find-a-forester/find-a-dof-forester/\">pick NAME_ here<\/a>). They can check whether the harvest was filed.<\/li><li>Clearing for building: NAME_'s land development, zoning or erosion and sediment control office. Ask whether a permit was issued for the address.<\/li><li>Trees taken from your land without permission: the sheriff or police, and the Department of Forestry (<a href=\"https://dof.virginia.gov/forest-management-health/landowner-assistance/suspected-timber-trespass-or-timber-theft\">timber theft help<\/a>).<\/li><li>Who owns the land: NAME_'s online parcel map usually shows the owner.<\/li><\/ul><details class=m style=\"margin-top:18px\"><summary style=\"cursor:pointer\">Put this map on your site<\/summary><p style=\"margin:8px 0\">Free to use; please keep the credit line on the map. Copy this code:<\/p><textarea readonly rows=4 style=\"width:100%;font:12px/1.4 monospace;background:var(--pane);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px\" onclick=\"this.select()\">&lt;iframe src=&quot;https://acpatrick.github.io/cutline/county/SLUG_/&quot; title=&quot;Forest clearing in NAME_, Virginia&quot; width=&quot;100%&quot; height=&quot;560&quot; style=&quot;border:0&quot; loading=&quot;lazy&quot;&gt;&lt;/iframe&gt;<\/textarea><\/details>";   // who to call + embed code (mapsite._who_to_call, _embed)
+const YR = +D.year || new Date(D.end).getUTCFullYear(), W0 = Date.UTC(YR, 0, 1), WK = 7 * 864e5;
+const t1all = day(D.end), nW = Math.ceil((t1all - W0 + 1) / WK);
+let drag = null;
+function drawTimeline() {
+  const svg = $('tl'), w = svg.clientWidth || 600, h = 74, padB = 16, bw = w / nW;
+  const bins = Array.from({length: nW}, () => ({confirmed: 0, possible: 0, partial: 0}));
+  F.forEach(f => { const p = f.properties;
+    if (!S.tiers[p.tier] || ($('nofield').checked && p.field) || ($('onlyflag').checked && !p.nflag)) return;
+    const i = Math.floor((p.t - W0) / WK); if (i >= 0 && i < nW) bins[i][p.tier] += p.acres; });
+  const mx = Math.max(1, ...bins.map(b => b.confirmed + b.possible + b.partial));
+  let s = '';
+  bins.forEach((b, i) => {
+    const x = i * bw + 1, ws = Math.max(1, bw - 2), t = W0 + i * WK, inR = t + WK > S.t0 && t <= S.t1;
+    let y = h - padB;
+    ['confirmed', 'possible', 'partial'].forEach(k => { if (!b[k]) return;
+      const bh = Math.max(1, b[k] / mx * (h - padB - 6));
+      s += `<rect x=${x.toFixed(1)} y=${(y - bh).toFixed(1)} width=${ws.toFixed(1)} height=${(bh - (y < h - padB ? 1 : 0)).toFixed(1)} rx=1.5 fill="${T[k].color}" opacity=${inR ? 1 : .22} />`;
+      y -= bh; });
+    s += `<rect class=hit data-i=${i} x=${i * bw} y=0 width=${bw} height=${h - padB} fill=transparent />`;
+  });
+  for (let m = 0; m < 12; m++) { const t = Date.UTC(YR, m, 1); if (t > t1all) break;
+    const x = (t - W0) / WK * bw; s += `<text x=${(x + 2).toFixed(1)} y=${h - 3}>${new Date(t).toLocaleDateString([], {month: 'short', timeZone: 'UTC'})}</text>`;
+    s += `<line x1=${x.toFixed(1)} x2=${x.toFixed(1)} y1=${h - padB} y2=${h - padB + 4} stroke="#3a3935" />`; }
+  s += `<line x1=0 x2=${w} y1=${h - padB + .5} y2=${h - padB + .5} stroke="#3a3935" />`;
+  if (drag) { const a = Math.min(drag.a, drag.b), b = Math.max(drag.a, drag.b);
+    s += `<rect x=${a * bw} y=0 width=${(b - a + 1) * bw} height=${h - padB} fill="#fff" opacity=.07 />`; }
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = s;
+  svg._bins = bins; svg._bw = bw;
+  $('range').innerHTML = S.t0 === -Infinity ? '' : `${short(S.t0)} &ndash; ${short(S.t1)}<a id=rr>Show all dates</a>`;
+  if ($('rr')) $('rr').onclick = () => { S.t0 = -Infinity; S.t1 = Infinity; update(); };
+}
+const tl = $('tl'), ttl = $('ttl');
+const wkAt = e => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(nW - 1, Math.floor((e.clientX - r.left) / tl._bw))); };
+tl.addEventListener('pointerdown', e => { tl.setPointerCapture(e.pointerId); drag = {a: wkAt(e), b: wkAt(e)}; drawTimeline(); });
+tl.addEventListener('pointermove', e => {
+  const i = wkAt(e), b = tl._bins && tl._bins[i];
+  if (b) { const t = W0 + i * WK, tot = b.confirmed + b.possible + b.partial;
+    ttl.innerHTML = `Week of ${short(t)}: <b class=num>${fmt(b.confirmed)}</b> acres cleared` + (tot > b.confirmed ? `, ${fmt(tot - b.confirmed)} more possible or thinned` : '');
+    ttl.style.display = 'block'; ttl.style.left = Math.min(innerWidth - ttl.offsetWidth - 8, e.clientX + 12) + 'px'; ttl.style.top = (e.clientY - 34) + 'px'; }
+  if (drag) { drag.b = i; drawTimeline(); }
+});
+tl.addEventListener('pointerleave', () => ttl.style.display = 'none');
+tl.addEventListener('pointerup', () => { if (!drag) return;
+  const a = Math.min(drag.a, drag.b), b = Math.max(drag.a, drag.b); drag = null;
+  S.t0 = W0 + a * WK; S.t1 = Math.min(t1all, W0 + (b + 1) * WK - 1); update(); });
+const placeLegend = () => { const b = ($('dock').offsetHeight + 24) + 'px'; $('legend').style.bottom = b;
+  document.querySelector('.leaflet-bottom.leaflet-right').style.bottom = b;
+  // phones: search and About go right under the header (at the bottom the panel covered them)
+  $('tools').style.top = innerWidth <= 820 ? ($('head').offsetTop + $('head').offsetHeight + 8) + 'px' : ''; };
+addEventListener('resize', () => { drawTimeline(); placeLegend(); });
+
+// ---------- drawer
+function openDrawer(html) { $('body').innerHTML = html; document.body.classList.add('open'); $('drawer').scrollTop = 0; placeLegend(); }
+const phone = () => innerWidth <= 820;
+// the part of the map a person can actually see: on phones the search bar sits on top and the sheet covers the bottom half
+function viewPad() {
+  if (!phone()) return {paddingTopLeft: [40, 40], paddingBottomRight: [440, 170]};
+  const top = $('tools').getBoundingClientRect().bottom + 12, bot = innerHeight * .52 + 12;
+  return {paddingTopLeft: [16, top], paddingBottomRight: [16, bot]};
+}
+function centerOn(latlng, z) {   // put a spot in the middle of the visible part of the map
+  map.setView(latlng, z, {animate: false});
+  if (phone()) { const top = $('tools').getBoundingClientRect().bottom, bot = innerHeight * .52; map.panBy([0, (bot - top) / 2], {animate: false}); }
+  else map.panBy([200, 50], {animate: false});
+}
+function closeDrawer() { document.body.classList.remove('open'); placeLegend(); setTimeout(() => { map.invalidateSize(); map.fire('moveend'); }, 60);   // phones: header back, and redraw so county shading isn't left clipped
+  if (selC) { map.removeLayer(selC); selC = null; } const wasNear = clearNear(), was = S.sel, wasC = S.county; S.sel = null; S.county = null;
+  countyLayer.eachLayer(l => l.setStyle({weight: .8, color: '#0c0c0b'}));
+  if (was || wasNear || wasC) restyle(); setURL(ROOTP, null, false);
+  $('q').value = ''; }   // an old search left in the box read as the current one (user test 2026-12-08)
+$('x').onclick = closeDrawer;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+function bbox(q) {
+  if (!q._bb) { let a = [180, 90, -180, -90]; const walk = c => typeof c[0] === 'number' ? (a = [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[0]), Math.max(a[3], c[1])]) : c.forEach(walk);
+    walk(q._geom.coordinates); q._bb = a; }
+  return q._bb;
+}
+async function pick(p, zoom) {
+  if (!p._full) {
+    openDrawer('<div style="height:44px"></div><p class=m>Loading&hellip;</p>');
+    try { await details(p); } catch (e) { openDrawer('<div style="height:44px"></div><p class=m>Couldn’t load this find. Check your connection and try again.</p>'); return; }
+  }
+  S.sel = p; S.county = null;
+  if (selC) { map.removeLayer(selC); selC = null; }
+  // from a list (county, near, new) a find is a step forward, so Back returns to the list (user test 2026-12-08: Back
+  // skipped the county). The link carries the spot too: ids change between monthly builds, the spot doesn't.
+  setURL(findURL(p), {view: 'find', id: p.id}, !!(history.state && LISTV.has(history.state.view)));
+  if (zoom) centerOn([p.lat, p.lon], 15);
+  restyle();
+  const t = T[p.tier];
+  const ld = s => new Date(s + 'T12:00:00Z').toLocaleDateString([], {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
+  let h;
+  const mon = s => new Date(s + 'T12:00:00Z').toLocaleDateString([], {month: 'short', year: 'numeric', timeZone: 'UTC'});
+  const sameYr = p.last_forest.slice(0, 4) === p.first_bare.slice(0, 4);
+  const cutWhen = mon(p.last_forest) === mon(p.first_bare) ? mon(p.first_bare)
+    : sameYr ? `${new Date(p.last_forest + 'T12:00:00Z').toLocaleDateString([], {month: 'short', timeZone: 'UTC'})} to ${mon(p.first_bare)}`
+    : `${mon(p.last_forest)} to ${mon(p.first_bare)}`;
+  const what = {confirmed: 'Woods cut here', possible: 'Possibly cut here', partial: 'Thinned or partly cut here'}[p.tier];
+  if (p.pic && p.aer_box && p.aer_after) {
+    const [w, so, e, n] = p.aer_box;
+    const path = g => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).map(pg => pg.map(r => 'M' + r.map(([x, y]) =>
+      ((x - w) / (e - w) * 1000).toFixed(1) + ' ' + ((n - y) / (n - so) * 800).toFixed(1)).join('L') + 'Z').join('')).join('');
+    const d = path(p._geom);
+    // other finds in the same frame, thinner, so pale ground nearby isn't a mystery
+    const near = F.map(x => x.properties).filter(q => q !== p && q._v && q._geom && q.lon > w - .01 && q.lon < e + .01 && q.lat > so - .01 && q.lat < n + .01
+      && (() => { const b = bbox(q); return b[0] < e && b[2] > w && b[1] < n && b[3] > so; })());
+    const nd = near.map(q => `<path class=nb d="${path(q._geom)}" style="stroke:${T[q.tier].color}"/>`).join('');
+    h = `<div class=cmp id=cmp style="aspect-ratio:480/384">
+      <div class=im style="background-image:url('${p.pic}');background-size:100% 200%;background-position:0 100%"></div>
+      <div class=im id=bef style="background-image:url('${p.pic}');background-size:100% 200%;background-position:0 0;clip-path:inset(0 0 0 0)"></div>
+      <div class=hd id=hd style="left:100%"></div>
+      <span class=tag>${what} &middot; ${cutWhen}</span>
+      <span class="lab l">Before &middot; aerial photo, ${mon(p.aer_date)}</span><span class="lab r">After &middot; satellite, ${mon(p.aer_after)}</span></div>
+      <div class=cmpbar><span>Drag across to compare. The clearing is in the middle of the frame. The after view is blurrier: free satellite pictures have 10 m pixels.</span></div>`;
+  } else if (p.pic && p.aer_box) {
+    const [w, so, e, n] = p.aer_box, g = p._geom;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+    const d = polys.map(pg => pg.map(r => 'M' + r.map(([x, y]) => ((x - w) / (e - w) * 1000).toFixed(1) + ' ' + ((n - y) / (n - so) * 800).toFixed(1)).join('L') + 'Z').join('')).join('');
+    h = `<div class=aer id=aer style="background-image:url('${p.pic}')">
+      <span class=lab>Aerial photo, ${ld(p.aer_date)}${p.aer_before ? ', before the cut' : ''}</span></div>
+      <div class=picbar><span>USDA aerial photo from before the cut; the clearing is in the middle. No cloud-free satellite picture from after yet.</span></div>`;
+    if (p.sat && p.pic_before) {
+      // thumbnails sit at (0, 392) and (164, 392), 160 px, in the 480 px wide picture; shown at 96 px
+      const k = 96 / 160, th = x => `<div class=th style="background-image:url('${p.pic}');background-size:${480 * k}px auto;background-position:-${x * k}px -${392 * k}px"></div>`;
+      h += `<div class=satrow>${th(0)}${th(164)}<div class=tx><b>From space</b><br>${ld(p.pic_before)}<br>and ${ld(p.pic_after)}<br><span style="color:var(--faint)">Sentinel-2 satellite, 10 m pixels</span></div></div>`;
+    }
+  } else if (p.pic && p.pic_ring) {
+    const d = p.pic_ring.map(r => 'M' + r.map((v, k) => (k % 2 ? ' ' : (k ? 'L' : '')) + v).join('') + 'Z').join('');
+    h = `<div class=cmp id=cmp style="aspect-ratio:${p.pic_aspect}">
+      <div class=im style="background-image:url('${p.pic}');background-position:100% 0"></div>
+      <div class=im id=bef style="background-image:url('${p.pic}');background-position:0 0;clip-path:inset(0 50% 0 0)"></div>
+      <div class=hd id=hd style="left:50%"></div>
+      <span class="lab l">${ld(p.pic_before)}</span><span class="lab r">${ld(p.pic_after)}</span></div>
+      <div class=cmpbar><span>Drag across the picture to compare. 10 m satellite pixels, so small cuts look soft.</span></div>`;
+  } else if (p.pic) {
+    h = `<a class=pic href="${p.pic}" target=_blank rel=noopener><img src="${p.pic}" alt="Before and after satellite pictures of this spot"></a>`;
+  } else h = '<div style="height:44px"></div><p class=m style="font-size:13px">No cloud-free before and after pictures from the same season yet. Switch to Satellite above to see the spot.</p>';
+  h += `<div class=kind><i style="background:${t.color}"></i>${esc(t.name)}${p.pending ? ' &middot; pending a summer look' : ''}${p.field ? ' &middot; likely a field' : ''}</div>
+    <div class="big num">${p.acres < 10 ? p.acres.toFixed(1) : fmt(p.acres)} <small>acres</small></div>
+    ${p.extra && p.extra.length ? `<p class=m style="margin-top:2px">Plus ${p.extra.map(x => `${x.acres < 10 ? x.acres.toFixed(1) : fmt(x.acres)} acres ${esc(x.kind)}`).join(' and ')} along its edges, not included in the number above.</p>` : ''}
+    <p>${esc(p.what)}.</p>` + (p.use ? `<p class=m>${esc(p.use)}.</p>` : '');
+  h += p.flags.map(x => `<p class=flag>${esc(x)}</p>`).join('');
+  // a flag next to a real place must never read as an accusation: say what it is and isn't, right under it
+  if (p.flags.length) h += `<p class=m style="font-size:13px">Worth a closer look, not a sign of wrongdoing. Our edges and the mapped stream and boundary lines can each be off by tens of feet, forestry is allowed on most easements and in national forests, and stream buffers are recommended practice, not always required.</p>`;
+  h += `<dl class=facts><dt>Cleared</dt><dd>between ${esc(p.when)}</dd><dt>Where</dt><dd>${esc(p.place || p.county)}</dd>
+    <dt>Spot</dt><dd class=num>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</dd></dl>`;
+  // a "2026" clearing whose range starts in 2025 needs a word (user test 2026-12-08)
+  if (+p.last_forest.slice(0, 4) < +p.first_bare.slice(0, 4))
+    h += `<p class=m style="font-size:13px">Counted in ${p.first_bare.slice(0, 4)}, when it was first seen bare. The last clear picture of forest here is from ${mon(p.last_forest)}: winter clouds and leafless woods can hide the exact day.</p>`;
+  h += p.notes.map(x => `<p class=m>${esc(x)}</p>`).join('');
+  if (p.pic && !p.pic_ring) h += `<p class=m style="font-size:13px">${p.pic_caption ? esc(p.pic_caption) : ''}</p>`;
+  h += `<div class=btns><a href="https://www.google.com/maps/@${p.lat},${p.lon},800m/data=!3m1!1e3" target=_blank rel=noopener>Open in Google Maps</a><button id=cp>Copy link</button></div>`;
+  h += askRow(p, t);
+  openDrawer(h);
+  if ($('cmp')) {
+    const c = $('cmp'), aer = !!p.aer_after;
+    const put = x => { $('bef').style.clipPath = `inset(0 ${(100 - 100 * x).toFixed(1)}% 0 0)`; $('hd').style.left = (100 * x).toFixed(1) + '%'; };
+    let anim = null;
+    const set = e => { if (anim) { cancelAnimationFrame(anim); anim = null; } const r = c.getBoundingClientRect(); put(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); };
+    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); set(e); });
+    c.addEventListener('pointermove', e => { if (e.buttons || (e.pointerType === 'mouse' && !anim)) set(e); });
+    if (aer) {          // one slow sweep on open: before -> after -> halfway, so the change shows without knowing to drag
+      const t0 = performance.now() + 400, ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      const step = now => { if (!c.isConnected) { anim = null; return; }   // the card was closed or Back was pressed mid-sweep
+        const t = (now - t0) / 1000;
+        put(t < 0 ? 1 : t < 1.4 ? 1 - .95 * ease(t / 1.4) : t < 2.2 ? .05 + .45 * ease((t - 1.4) / .8) : .5);
+        anim = t < 2.2 ? requestAnimationFrame(step) : null; };
+      put(1); anim = requestAnimationFrame(step);
+    } else {
+      put(.5);
+    }
+  }
+  $('cp').onclick = () => { navigator.clipboard.writeText(location.origin + findURL(p)); $('cp').textContent = 'Copied'; };
+}
+// ---------- addresses. Every view keeps what it shows in history.state, so Back can reopen it; setURL also notes the
+// hash it wrote, so the hashchange handler only acts on links pasted or typed in
+const LISTV = new Set(['county', 'near', 'new']);
+let handledHash = location.hash;
+function setURL(url, state, push) { history[push ? 'pushState' : 'replaceState'](state, '', url); handledHash = location.hash; }
+const findURL = p => `${ROOTP}#find=${p.id}&at=${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+// a shared find link: the id if it is still the same clearing, else the clearing at the spot, else the area around it
+function openFindLink(h) {
+  const f = h.match(/find=(\d+)/), at = h.match(/at=(-?[\d.]+),(-?[\d.]+)/);
+  let p = f && BYID[+f[1]];
+  if (at) { const la = +at[1], lo = +at[2];
+    if (!p || kmTo(la, lo, p.lat, p.lon) > .3) { let bd = 1; p = null;
+      F.forEach(x => { const q = x.properties, d = kmTo(la, lo, q.lat, q.lon); if (d < bd) { bd = d; p = q; } }); }
+    if (!p) { nearby(la, lo, 'the spot you shared'); return true; } }
+  if (p) { pick(p, true); return true; }
+  return false;
+}
+
+// ---------- "Know this spot?" (ideas 2026-12-07, short 4): one tap opens an email with the find filled in, so a
+// neighbor can say what a clearing became. Free labels for logging vs building, and a visible human check.
+// The id changes between builds, so the email carries the spot and dates too.
+const ASK_TO = 'perilune.gps@gmail.com';
+const ASKS = [['Logging', 'logging (timber harvest)'], ['Building', 'building or other development'],
+  ['Not cut', 'not cut: the map is wrong here'], ['Other', 'something else']];
+function askRow(p, t) {
+  const spot = `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+  const mail = ([lab, ans]) => {
+    const subj = `Cutline find ${p.id}, ${p.county}: ${lab.toLowerCase()}`;
+    const body = `What is this clearing? ${ans}\n\nAnything else you know (optional):\n\n\n---\nFind: ${location.origin}${findURL(p)}\n`
+      + `Spot: ${spot}${p.place ? ` (${p.place})` : ''}\nMap says: ${t.name}, ${p.acres} acres, cleared between ${p.when}\nMap data to: ${D.end}\n`;
+    return `<a href="mailto:${ASK_TO}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}">${lab}</a>`;
+  };
+  return `<div class=ask><b>Know this spot?</b> Tell us what it is: ${ASKS.map(mail).join('')}
+    <span class=m>Opens an email to ${ASK_TO} with this find filled in. We read every one.</span></div>`;
+}
+
+// ---------- lists: largest, newest or closest first (site review 2026-12-04: after a monthly update people look
+// for what's new near them). Newest = first seen bare most recently.
+let SORT = 'big';
+const SORTS = {big: ['Largest', (a, b) => b.p.acres - a.p.acres], new: ['Newest', (a, b) => b.p.t - a.p.t || b.p.acres - a.p.acres],
+  near: ['Closest', (a, b) => a.d - b.d]};
+const sortBar = keys => `<div class=sortbar id=sorts><span>Show:</span>${keys.map(k => `<button data-s=${k}${k === SORT ? ' class=on' : ''}>${SORTS[k][0]}</button>`).join('')}</div>`;
+const onSort = redo => document.querySelectorAll('#sorts button').forEach(b => b.onclick = () => { SORT = b.dataset.s; redo(); });
+
+let selC = null;
+function openCounty(name, zoom) {
+  if (clearNear()) restyle();
+  const f = CN[name]; if (!f) return;
+  if (selC) map.removeLayer(selC);
+  selC = L.geoJSON(f, {style: {color: '#f2f0ea', weight: 2, opacity: .8, fill: false, dashArray: '6 5'}, interactive: false, renderer: L.svg()}).addTo(map);
+  S.county = name; S.sel = null;
+  { const to = ROOTP + 'county/' + slug(name) + '/'; setURL(to, {view: 'county', name}, location.pathname !== to); }   // a real page per county
+  countyLayer.eachLayer(l => { const on = l.feature.properties.name === name; l.setStyle({weight: on ? 2 : .8, color: on ? '#f2f0ea' : '#0c0c0b'}); });
+  if (zoom) map.fitBounds(L.geoJSON(f).getBounds(), {...viewPad(), animate: true});
+  restyle();         // the county's clearings, not its shading, even when the zoom doesn't change
+  const fs = F.map(x => x.properties).filter(p => p.county === name && p._v);
+  const a = agg[name] || {acres: 0, n: 0};
+  if (SORT === 'near') SORT = 'big';
+  const all = F.map(x => x.properties).filter(p => p.county === name && p._t), key = 'county:' + name;
+  const top = all.map(p => ({p})).sort(SORTS[SORT][1]).slice(0, LISTALL === key ? Infinity : 12).map(x => x.p);
+  let h = `<div style="height:40px"></div><h2>${esc(name)}</h2>
+    <div class="big num">${fmt(a.acres)} <small>acres cleared</small></div>
+    <p class=m>${(100 * a.acres / 640 / f.properties.sqmi).toFixed(1)}% of the land${S.t0 === -Infinity ? ' in ' + YR : ', in the dates picked'}, from ${fmt(a.n)} confirmed clearings.</p>
+    ${splitRow(fs, a.n, fs.filter(p => p.nflag).length)}`;
+  if (top.length) h += sortBar(['big', 'new']) + `<div class=list>` + top.map(p =>
+    `<button data-id=${p.id}><i style="background:${T[p.tier].color}"></i><span><span class=nm data-id=${p.id}>Clearing #${p.id}</span><br><span class=m style="font-size:12.5px">first seen bare ${short(p.t)}</span></span><span class="a num">${fmt(p.acres)} ac</span></button>`).join('') + '</div>'
+    + moreBtn(all.length, top.length);
+  h += COUNTY_EXTRA.replaceAll('NAME_', esc(name)).replaceAll('SLUG_', slug(name));
+  openDrawer(h);
+  document.querySelectorAll('.list button').forEach(b => b.onclick = () => pick(F.find(x => x.properties.id === +b.dataset.id).properties, true));
+  onSort(() => openCounty(name, false));
+  onMore(key, () => openCounty(name, false));
+  nameList();
+}
+// long lists show the first dozen or so, then a button for the rest (user test 2026-12-08: Lunenburg has 110)
+let LISTALL = null;
+const moreBtn = (n, shown) => n > shown ? `<button class=more id=more>Show all ${fmt(n)} &rsaquo;</button>` : '';
+const onMore = (key, redo) => { if ($('more')) $('more').onclick = () => { const y = $('drawer').scrollTop; LISTALL = key; redo(); $('drawer').scrollTop = y; }; };
+
+const MEANS = {confirmed: 'Woods turned to bare ground. These are the acres in the total.',
+  possible: 'Looks cleared, but the evidence is weaker. Shown, not counted.',
+  partial: 'Some trees taken, canopy left standing. Shown, never counted.'};
+$('about').onclick = () => {
+  openDrawer($('abouttpl').innerHTML);
+  $('realrate').textContent = T.confirmed.rate;
+  $('tierkey').innerHTML = Object.entries(T).map(([k, t]) => `<div><i style="background:${t.color}"></i><b>${esc(t.name)}</b><em>${t.rate} real</em><span>${MEANS[k]}</span></div>`).join('') +
+    `<div><i class=dash></i><b>Dashed outline</b><em></em><span>First seen bare in fall or winter, when leafless woods can look cleared. Counts once a summer picture confirms it.</span></div>` +
+    (BL.length ? `<div><i class=hz style="margin:0;width:11px"></i><b>Hazy square</b><em>${fmt(BL.length)}</em><span>The satellite had fewer than 2 clear looks there in the last month (clouds), or our update failed there. Clearings there may show up late.</span></div>` : '');
+};
+// ---------- search: find number, county or city, town or ZIP (Census lists in the page), else a street address
+// through OpenStreetMap (one request per search, never as you type)
+const ZIP = {}; (D.zips || '').split(';').filter(Boolean).forEach(s => { const [z, la, lo] = s.split('|'); ZIP[z] = [+la, +lo]; });
+const nrm = s => s.toLowerCase().replace(/[.'’]/g, '').replace(/,?\s*(va|virginia)$/, '').replace(/\bsaint\b/g, 'st').replace(/\s+/g, ' ').trim();
+const TOWN = {}; (D.places || '').split(';').filter(Boolean).forEach(s => { const [n, la, lo] = s.split('|'); TOWN[nrm(n)] = [n, +la, +lo]; });
+const kmTo = (a, b, c, d) => Math.hypot((a - c) * 111, (b - d) * 111 * Math.cos(a * Math.PI / 180));
+let here = null, ring = null;
+// how far around a spot (site review 2026-12-04, user: "more like a 30 minute drive or an hour ... cuts you'd see once a
+// week if you leave the house"). Straight-line miles; roads wind, so 15 mi is about a half-hour drive and 35 mi about an
+// hour in most of Virginia. The choice is remembered in this browser.
+const RADII = {5: '5 miles', 15: '~30 min drive', 35: '~1 hr drive'};
+const RTEXT = {5: 'within 5 miles', 15: 'within 15 miles (about a half-hour drive)', 35: 'within 35 miles (about an hour’s drive)'};
+let MI = 15; try { MI = RADII[+localStorage.getItem('cutline-mi')] ? +localStorage.getItem('cutline-mi') : 15; } catch (e) {}
+function clearNear() {
+  if (here) { map.removeLayer(here); here = null; } if (ring) { map.removeLayer(ring); ring = null; }
+  const was = !!S.near; S.near = null; return was;
+}
+function nearby(lat, lon, label, keep, prec = 4, alt = '') {
+  // the clearings around a spot, largest (or newest, or closest) first; keep: re-sort or re-size without moving the map;
+  // prec: decimals of the spot shown in the address bar; alt: a county of the same name, offered under the title
+  if (selC) { map.removeLayer(selC); selC = null; }
+  clearNear();
+  S.near = {lat, lon, label}; S.sel = null; S.county = null;
+  const km = MI * 1.609;
+  here = L.circleMarker([lat, lon], {radius: 9, color: '#ffd600', weight: 3, fill: false, interactive: false}).addTo(map);
+  ring = L.circle([lat, lon], {radius: km * 1000, color: '#ffd600', weight: 1.5, opacity: .6, dashArray: '6 6', fill: false, interactive: false}).addTo(map);
+  if (keep !== 'list') { const dla = km / 111, dlo = km / (111 * Math.cos(lat * Math.PI / 180));
+    map.fitBounds([[lat - dla, lon - dlo], [lat + dla, lon + dlo]], {...viewPad(), animate: false}); }
+  restyle();
+  setURL(ROOTP + '#near=' + lat.toFixed(prec) + ',' + lon.toFixed(prec) + (MI === 15 ? '' : '&mi=' + MI), {view: 'near', lat, lon, label, prec, alt}, false);
+  const ds = F.map(x => x.properties).map(p => ({p, d: kmTo(lat, lon, p.lat, p.lon)})).filter(x => x.d <= km);
+  const fs = ds.filter(x => x.p._v), cnt = ds.filter(x => x.p._t), acres = cnt.reduce((a, x) => a + x.p.acres, 0);
+  const key = `near:${lat},${lon},${MI}`, top = fs.sort(SORTS[SORT][1]).slice(0, LISTALL === key ? Infinity : 15);
+  let h = `<div style="height:40px"></div><h2>Near ${esc(label)}</h2>
+    ${alt && CN[alt] ? `<p class=alt>Looking for <button id=altc>${esc(alt)}</button> instead?</p>` : ''}
+    <div class=sortbar id=radii><span>How far:</span>${Object.entries(RADII).map(([k, v]) => `<button data-mi=${k}${+k === MI ? ' class=on' : ''}>${v}</button>`).join('')}</div>`;
+  if (!fs.length && !cnt.length) h += `<p class=m>No clearings found ${RTEXT[MI]}${S.t0 === -Infinity ? ' in ' + YR : ' in the dates picked'}.</p><p class=m style="font-size:13px">We catch about 3 in 4 acres of clearing, so small or winter cuts can be missing.</p>`;
+  else {
+    h += `<div class="big num">${fmt(acres)} <small>acres cleared</small></div>
+      <p class=m>${RTEXT[MI][0].toUpperCase() + RTEXT[MI].slice(1)}: ${fmt(cnt.length)} confirmed clearing${cnt.length === 1 ? '' : 's'}${S.t0 === -Infinity ? ' in ' + YR : ', in the dates picked'}.</p>
+      ${splitRow(fs.map(x => x.p), cnt.length, fs.filter(x => x.p.nflag).length)}
+      ${sortBar(['big', 'new', 'near'])}<div class=list>` +
+      top.map(({p, d}) =>
+        `<button data-id=${p.id}><i style="background:${T[p.tier].color}"></i><span><span class=nm data-id=${p.id}>${esc(T[p.tier].name)}</span><br><span class=m style="font-size:12.5px">${esc(T[p.tier].name)} &middot; ${(d * .621).toFixed(1)} mi away &middot; first seen bare ${short(p.t)}</span></span><span class="a num">${p.acres < 10 ? p.acres.toFixed(1) : fmt(p.acres)} ac</span></button>`).join('') + '</div>' + moreBtn(fs.length, top.length);
+  }
+  if (BL.length && hazeNear(lat, lon, MI * 1.609))
+    h += `<p class=m style="font-size:13px;margin-top:12px"><i class=hz></i>Part of this area is hazy on the map: clouds hid the ground there in the last month, or our update failed. Recent clearings there may show up late.</p>`;
+  openDrawer(h);
+  document.querySelectorAll('.list button').forEach(b => b.onclick = () => pick(BYID[+b.dataset.id], true));
+  document.querySelectorAll('#radii button').forEach(b => b.onclick = () => { MI = +b.dataset.mi;
+    try { localStorage.setItem('cutline-mi', MI); } catch (e) {} nearby(lat, lon, label, undefined, prec, alt); });
+  onSort(() => nearby(lat, lon, label, 'list', prec, alt));
+  onMore(key, () => nearby(lat, lon, label, 'list', prec, alt));
+  if ($('altc')) $('altc').onclick = () => openCounty(alt, true);
+  nameList();
+}
+// "Near me": the phone's or computer's location, used inside this page only (never sent to us); the address bar
+// keeps it to 2 decimals (about half a mile), so a copied link doesn't give away the exact spot
+$('nearme').onclick = () => {
+  if (!navigator.geolocation) return openDrawer('<div style="height:44px"></div><p class=m>This browser can’t share its location. Search for a town, ZIP or address instead.</p>');
+  $('q').value = '';
+  openDrawer('<div style="height:44px"></div><p class=m>Finding where you are&hellip;</p>');
+  navigator.geolocation.getCurrentPosition(pos => {
+    const la = pos.coords.latitude, lo = pos.coords.longitude;
+    if (!home.pad(.05).contains([la, lo])) return openDrawer('<div style="height:44px"></div><p class=m>You seem to be outside Virginia, which is all this map covers for now. Search for a Virginia town, ZIP or address instead.</p>');
+    nearby(la, lo, 'you', undefined, 2);
+  }, () => openDrawer('<div style="height:44px"></div><p class=m>Couldn’t get your location (it may be turned off for this site). Search for a town, ZIP or address instead.</p>'),
+  {enableHighAccuracy: false, timeout: 15000, maximumAge: 300000});
+};
+async function findPlace(v) {
+  const s = v.trim(); if (!s) return;
+  const z = s.match(/^(\d{5})(-\d{4})?$/);
+  if (z && ZIP[z[1]]) return nearby(ZIP[z[1]][0], ZIP[z[1]][1], 'ZIP ' + z[1]);
+  const id = s.match(/^#?(\d{1,5})$/);
+  if (id && BYID[+id[1]]) return pick(BYID[+id[1]], true);
+  const k = Object.keys(CN).find(n => n.toLowerCase() === s.toLowerCase());
+  if (k) return openCounty(k, true);
+  const t = TOWN[nrm(s)];
+  // a town that shares its name with a county (Fairfax, Bedford, Richmond): show the town, offer the county
+  if (t) return nearby(t[1], t[2], t[0], undefined, 4, CN[t[0] + ' County'] ? t[0] + ' County' : '');
+  const k2 = !/\d/.test(s) && Object.keys(CN).find(n => n.toLowerCase().startsWith(s.toLowerCase()));
+  if (k2) return openCounty(k2, true);
+  // the last search's ring and spot go, so a "couldn't find" or "outside Virginia" answer isn't shown over the old place
+  if (selC) { map.removeLayer(selC); selC = null; } S.county = S.sel = null; clearNear(); restyle();
+  setURL(ROOTP, null, false);
+  openDrawer('<div style="height:44px"></div><p class=m>Looking up that address&hellip;</p>');
+  try {
+    const q = /\b(va|virginia)\b/i.test(s) ? s : s + ', Virginia';
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=us&limit=5&q=' + encodeURIComponent(q));
+    const all = await r.json(), j = all.filter(x => home.pad(.05).contains([+x.lat, +x.lon]));
+    if (!all.length) return openDrawer('<div style="height:44px"></div><p class=m>Couldn’t find that. Try a town, a county or a ZIP code.</p>');
+    if (!j.length) return openDrawer('<div style="height:44px"></div><p class=m>That spot is outside Virginia, which is all this map covers for now.</p>');
+    const name = x => { const pt = x.display_name.split(', '); return /^\d/.test(pt[0]) ? pt[0] + ' ' + pt[1] : pt[0]; };
+    const where = x => x.display_name.split(', ').filter(w => !/^(Virginia|United States|\d{5}(-\d{4})?)$/.test(w)).slice(0, 3).join(', ');
+    // places more than 3 km apart: a street name without a town matches many, so the person picks (user test
+    // 2026-12-08: "Main Street" quietly went to Norfolk)
+    const far = j.filter((x, i) => j.slice(0, i).every(y => kmTo(+x.lat, +x.lon, +y.lat, +y.lon) > 3));
+    if (far.length > 1) {
+      openDrawer(`<div style="height:40px"></div><h2>Which one?</h2><p class=m>More than one place in Virginia matches &ldquo;${esc(s)}&rdquo;. Adding the town or ZIP helps.</p>
+        <div class=list>${far.map((x, i) => `<button data-i=${i}><span>${esc(where(x))}</span></button>`).join('')}</div>`);
+      document.querySelectorAll('.list button').forEach(b => b.onclick = () => { const x = far[+b.dataset.i]; nearby(+x.lat, +x.lon, name(x)); });
+      return;
+    }
+    nearby(+j[0].lat, +j[0].lon, name(j[0]));
+  } catch (e) { openDrawer('<div style="height:44px"></div><p class=m>Address lookup isn’t reachable right now. Try a town, a county or a ZIP code.</p>'); }
+}
+$('q').addEventListener('change', e => { findPlace(e.target.value); e.target.blur(); });
+map.on('click', () => { if (document.body.classList.contains('open')) closeDrawer(); });
+
+// ---------- new since your last visit (ideas 2026-12-07, short 3). This browser keeps a slim copy of the finds it showed
+// (spot and acres only; it stays on the device, nothing is sent). When the map's data changes, finds that weren't there
+// before, or that more than doubled, are new. Ids change between builds, so finds are matched by spot: same find = an old
+// one at least half its size whose point is within the clearing's own radius (at least 150 m), or within 1 km with the
+// same first-bare day (a find's point can move between builds when its pieces change: live 11-25 vs the 12-06 build, the
+// day rule recognized 199 more of 499; shifted 10 km east it matched by chance 2.2% of the time). Each page root (live,
+// preview, a year's archive) keeps its own copy.
+const SEENK = 'cutline-seen:' + ROOTP;
+const rKm = ac => Math.sqrt(ac * .004047 / Math.PI), dayN = p => Math.round(p.t / 864e5);
+function markNew(prev) {
+  const g = .02, G = {};
+  prev.split(';').forEach(s => { const [la, lo, ac, dn] = s.split(',').map(Number);
+    if (!isNaN(ac)) (G[`${Math.floor(la / g)}_${Math.floor(lo / g)}`] ||= []).push([la, lo, ac, dn]); });
+  F.forEach(f => { const p = f.properties, r0 = Math.floor(p.lat / g), c0 = Math.floor(p.lon / g), dn = dayN(p); let best = null;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) (G[`${r0 + dr}_${c0 + dc}`] || []).forEach(q => {
+      const d = kmTo(p.lat, p.lon, q[0], q[1]);
+      if ((d <= Math.max(.15, rKm(Math.max(p.acres, q[2]))) || (d <= 1 && q[3] === dn)) && (!best || q[2] > best[2])) best = q; });
+    p._new = !best || best[2] < p.acres / 2;
+    p._was = p._new && best && best[2] >= p.acres / 4 ? best[2] : 0; });   // much smaller = likely a neighbor: don't say "was"
+}
+let SEEN = null;
+const longDay = s => new Date(s + 'T12:00:00Z').toLocaleDateString([], {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
+function newSince() {
+  let st = null; try { st = JSON.parse(localStorage.getItem(SEENK)); } catch (e) {}
+  const now = {end: D.end, at: new Date().toISOString().slice(0, 10),
+    f: F.map(f => { const p = f.properties; return `${p.lat.toFixed(4)},${p.lon.toFixed(4)},${p.acres.toFixed(1)},${dayN(p)}`; }).join(';')};
+  if (!st || !st.last || st.last.end > D.end) st = {last: now, before: null};
+  else if (st.last.end < D.end) st = {last: now, before: st.last};       // the data changed since this browser last looked
+  else st.last.at = now.at;
+  try { localStorage.setItem(SEENK, JSON.stringify(st)); } catch (e) {}   // private mode or full: just no "new" line
+  SEEN = st;
+  if (!st.before || st.off === D.end) return;
+  markNew(st.before.f);
+  newLine();
+}
+function newLine() {
+  const n = F.filter(f => f.properties._new && !f.properties.field).length;
+  if (!n && !S.newOnly) return;
+  $('newv').hidden = false;
+  $('newv').innerHTML = S.newOnly ? `<button id=newgo>Showing only what&rsquo;s new. <b>Show everything</b></button>`
+    : `<button id=newgo><b>${fmt(n)} new</b> since your last visit &rsaquo;</button><button id=newx aria-label="Hide this">&times;</button>`;
+  placeLegend();      // phones: the toolbar sits under the header
+  $('newgo').onclick = () => S.newOnly ? newOnly(false) : openNew();
+  if ($('newx')) $('newx').onclick = () => { $('newv').hidden = true; SEEN.off = D.end; placeLegend();
+    try { localStorage.setItem(SEENK, JSON.stringify(SEEN)); } catch (e) {} };
+}
+function newOnly(on) {
+  S.newOnly = on; update(); newLine();
+  if (on) { const fs = F.filter(f => f.properties._v).map(f => [f.properties.lat, f.properties.lon]);
+    if (fs.length) map.fitBounds(L.latLngBounds(fs), {...viewPad(), maxZoom: 13, animate: true}); }
+}
+function openNew() {
+  if (SORT === 'near') SORT = 'big';
+  const fs = F.map(x => x.properties).filter(p => p._new && p._v);
+  const cnt = fs.filter(p => p.counted), acres = cnt.reduce((a, p) => a + p.acres, 0);
+  const B = SEEN.before;
+  setURL(ROOTP, {view: 'new'}, false);      // so Back from a find opened here comes back to this list
+  let h = `<div style="height:40px"></div><h2>New since your last visit</h2>
+    <div class="big num">${fmt(acres)} <small>acres cleared</small></div>
+    <p class=m>${fmt(fs.length)} clearing${fs.length === 1 ? '' : 's'} on the map now that weren&rsquo;t on it when you last looked (${longDay(B.at)}, when the map went to ${longDay(B.end)}), counting ones that more than doubled. ${fmt(cnt.length)} of them are confirmed and in the total.</p>
+    ${splitRow(fs, cnt.length, fs.filter(p => p.nflag).length)}
+    <div class=btns><button id=newonly>${S.newOnly ? 'Show everything again' : 'Show only these on the map'}</button></div>`;
+  if (fs.length) h += sortBar(['big', 'new']) + `<div class=list>` + fs.map(p => ({p})).sort(SORTS[SORT][1]).slice(0, 25).map(({p}) =>
+    `<button data-id=${p.id}><i style="background:${T[p.tier].color}"></i><span><span class=nm data-id=${p.id}>${esc(T[p.tier].name)}</span><br><span class=m style="font-size:12.5px">${esc(T[p.tier].name)} &middot; first seen bare ${short(p.t)}${p._was ? ` &middot; was ${p._was < 10 ? p._was.toFixed(1) : fmt(p._was)} ac` : ''}</span></span><span class="a num">${p.acres < 10 ? p.acres.toFixed(1) : fmt(p.acres)} ac</span></button>`).join('') + '</div>';
+  h += `<p class=m style="font-size:13px;margin-top:14px">This browser keeps a short list of the clearings it showed you (spots and sizes) so it can tell what&rsquo;s new. It stays on this device.</p>`;
+  openDrawer(h);
+  document.querySelectorAll('.list button').forEach(b => b.onclick = () => pick(BYID[+b.dataset.id], true));
+  $('newonly').onclick = () => { newOnly(!S.newOnly); openNew(); };
+  onSort(openNew);
+  nameList();
+}
+
+// ---------- start
+update();
+placeLegend();
+fitHome();
+newSince();
+if (phone()) $('q').placeholder = 'Town or ZIP';   // the long one was cut off on phones ("Address, tov")
+{ const mi = location.hash.match(/[&]mi=(\d+)/); if (mi && RADII[+mi[1]]) MI = +mi[1]; }
+// what the part after # asks for: a find (by id, or by its spot when ids have moved on), a spot, a county, About
+function routeHash() {
+  const h = location.hash, n = h.match(/near=(-?[\d.]+),(-?[\d.]+)/), c = h.match(/county=([^&]+)/);
+  if (/find=|at=/.test(h) && openFindLink(h)) return true;
+  if (n) { nearby(+n[1], +n[2], 'the spot you shared'); return true; }
+  if (c) { openCounty(decodeURIComponent(c[1]), true); return true; }
+  if (h === '#about') { $('about').onclick(); return true; }
+  return false;
+}
+const countyFromPath = () => { const mp = location.pathname.slice(ROOTP.length).match(/^county\/([^/]+)\/?$/);
+  return mp ? Object.keys(CN).find(n => slug(n) === mp[1]) : null; };
+routeHash();
+const qq = new URLSearchParams(location.search).get('q');
+if (qq) { $('q').value = qq; findPlace(qq); }
+const cp = countyFromPath();
+if (cp) openCounty(cp, true);
+// Back and Forward: reopen what that step showed (its history.state), else read the address
+addEventListener('popstate', e => { const st = e.state; handledHash = location.hash;
+  if (st && st.view === 'find' && BYID[st.id]) return pick(BYID[st.id], true);
+  if (st && st.view === 'near') return nearby(st.lat, st.lon, st.label, undefined, st.prec, st.alt);
+  if (st && st.view === 'new' && SEEN && SEEN.before) return openNew();
+  const c = countyFromPath(); if (c) return openCounty(c, true);
+  if (!routeHash() && document.body.classList.contains('open')) closeDrawer(); });
+// a link pasted into a tab that already has the map open only changes the part after #: act on it too (Back and
+// Forward between two # addresses fire this as well, after popstate has already handled them)
+addEventListener('hashchange', () => { if (location.hash === handledHash) return; handledHash = location.hash; routeHash(); });
+</script>
+<!-- Cloudflare Web Analytics: anonymous visit counts, no cookies --><script>(function(){try{var q=location.search,s=localStorage;if(/[?&]notrack\b/.test(q)){s.setItem('notrack','1');alert('Done: this browser will not be counted as a visit.')}if(/[?&]track\b/.test(q)){s.removeItem('notrack');alert('Done: this browser counts as a visit again.')}if(s.getItem('notrack'))return}catch(e){}var b=document.createElement('script');b.defer=true;b.src='https://static.cloudflareinsights.com/beacon.min.js';b.setAttribute('data-cf-beacon','{"token": "bd5a5560eb614c39a07f5998be542b20"}');document.head.appendChild(b)})()</script>
+</body></html>
